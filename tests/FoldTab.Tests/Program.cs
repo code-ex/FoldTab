@@ -63,7 +63,7 @@ try
         var folder = state.MergeWindowsIntoNewFolder(termWin, codeWin, initialKeys);
         createdFolderId = folder.Id;
 
-        Assert(folder.Name == "Klasör 1", $"Expected 'Klasör 1', got '{folder.Name}'");
+        Assert(folder.Name == "Folder 1", $"Expected 'Folder 1', got '{folder.Name}'");
         Assert(folder.Rules.Count == 2, "Expected 2 rules in merged folder");
         Assert(folder.Rules.All(r => r.LaunchEnabled), "Expected both rules LaunchEnabled = true");
 
@@ -246,6 +246,33 @@ try
 
         Assert(SwitcherStateService.ComputeNextCardIndexAfterFolderEscape(0, 3) == 1, "Esc from folder 0 should jump to card 1");
         Assert(SwitcherStateService.ComputeNextCardIndexAfterFolderEscape(2, 3) == 0, "Esc from last folder should wrap to card 0");
+    });
+
+    RunTest("10. Language switching updates LocalizationService, folder naming, and persists across reload", () =>
+    {
+        var storage = new StorageService(tempConfigPath);
+        var state = new SwitcherStateService(storage);
+
+        Assert(state.Config.Language == "en", $"Expected default language 'en', got '{state.Config.Language}'");
+        Assert(LocalizationService.Instance.CurrentLanguage == "en", "LocalizationService should start in 'en'");
+        Assert(LocalizationService.Instance.Get("Tray.Exit") == "Exit", "Expected English 'Exit'");
+
+        state.SetLanguage("tr");
+        Assert(LocalizationService.Instance.CurrentLanguage == "tr", "LocalizationService should switch to 'tr'");
+        Assert(LocalizationService.Instance.Get("Tray.Exit") == "Çıkış", "Expected Turkish 'Çıkış'");
+        var trFolder = state.CreateEmptyFolder();
+        Assert(trFolder.Name == "Klasör 1", $"Expected Turkish default folder name 'Klasör 1', got '{trFolder.Name}'");
+
+        var reloadedTr = new SwitcherStateService(new StorageService(tempConfigPath));
+        Assert(reloadedTr.Config.Language == "tr", "Turkish language did not persist");
+
+        reloadedTr.SetLanguage("en");
+        Assert(LocalizationService.Instance.CurrentLanguage == "en", "LocalizationService should switch back to 'en'");
+        var enFolder = reloadedTr.CreateEmptyFolder();
+        Assert(enFolder.Name == "Folder 1", $"Expected English default folder name 'Folder 1', got '{enFolder.Name}'");
+
+        var reloadedEn = new SwitcherStateService(new StorageService(tempConfigPath));
+        Assert(reloadedEn.Config.Language == "en", "English language did not persist");
     });
 
     Console.WriteLine($"ALL {passed} TESTS PASSED.");

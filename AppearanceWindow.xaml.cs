@@ -50,6 +50,7 @@ public partial class AppearanceWindow : Window
 
         SourceInitialized += AppearanceWindow_SourceInitialized;
         SyncControlsFromWorking();
+        ApplyLocalizedTexts();
     }
 
     private void AppearanceWindow_SourceInitialized(object? sender, EventArgs e)
@@ -68,20 +69,60 @@ public partial class AppearanceWindow : Window
         Win32Interop.DwmSetWindowAttribute(hwnd, Win32Interop.DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
     }
 
+    private void ApplyLocalizedTexts()
+    {
+        var loc = LocalizationService.Instance;
+        Title = loc.Get("Settings.WindowTitle");
+        HeaderTitleText.Text = loc.Get("Settings.HeaderTitle");
+        HeaderSubtitleText.Text = loc.Get("Settings.HeaderSubtitle");
+        LanguageLabel.Text = loc.Get("Settings.LanguageLabel");
+        BackdropLabel.Text = loc.Get("Settings.BackdropLabel");
+        BackdropItemAcrylic.Content = loc.Get("Settings.BackdropAcrylic");
+        BackdropItemMica.Content = loc.Get("Settings.BackdropMica");
+        BackdropItemTabbedMica.Content = loc.Get("Settings.BackdropTabbedMica");
+        BackdropItemSolidDark.Content = loc.Get("Settings.BackdropSolidDark");
+        OpacityLabel.Text = loc.Get("Settings.OpacityLabel");
+        TintLabel.Text = loc.Get("Settings.TintLabel");
+        TintSwatch1.ToolTip = loc.Get("Settings.TintNeutral");
+        TintSwatch2.ToolTip = loc.Get("Settings.TintDeepBlack");
+        TintSwatch3.ToolTip = loc.Get("Settings.TintAnthracite");
+        TintSwatch4.ToolTip = loc.Get("Settings.TintMidnightBlue");
+        TintSwatch5.ToolTip = loc.Get("Settings.TintDeepPurple");
+        AccentLabel.Text = loc.Get("Settings.AccentLabel");
+        AccentSwatch1.ToolTip = loc.Get("Settings.AccentWinBlue");
+        AccentSwatch2.ToolTip = loc.Get("Settings.AccentElectricBlue");
+        AccentSwatch3.ToolTip = loc.Get("Settings.AccentLavender");
+        AccentSwatch4.ToolTip = loc.Get("Settings.AccentEmerald");
+        AccentSwatch5.ToolTip = loc.Get("Settings.AccentCoral");
+        AccentSwatch6.ToolTip = loc.Get("Settings.AccentAmber");
+        AccentHexBox.ToolTip = loc.Get("Settings.AccentHexTooltip");
+        CardScaleLabel.Text = loc.Get("Settings.CardScaleLabel");
+        CornerRadiusLabel.Text = loc.Get("Settings.CornerRadiusLabel");
+        LivePreviewsCheckBox.Content = loc.Get("Settings.LivePreviewsCheck");
+        ResetButton.Content = loc.Get("Settings.ResetButton");
+        PreviewButton.Content = loc.Get("Settings.PreviewButton");
+        CloseButton.Content = loc.Get("Settings.CloseButton");
+
+        TintOpacityText.Text = loc.FormatPercent((int)Math.Round(TintOpacitySlider.Value));
+        CardScaleText.Text = loc.FormatPercent((int)Math.Round(CardScaleSlider.Value));
+        CornerRadiusText.Text = $"{(int)Math.Round(CornerRadiusSlider.Value)} px";
+    }
+
     private void SyncControlsFromWorking()
     {
         _suppressEvents = true;
         try
         {
+            LanguageCombo.SelectedIndex = string.Equals(_state.Config.Language, "tr", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             BackdropCombo.SelectedIndex = Math.Clamp((int)_working.Backdrop, 0, BackdropCombo.Items.Count - 1);
 
             int opacityPct = (int)Math.Round(Math.Clamp(_working.PanelTintOpacity, 0.0, 0.90) * 100);
             TintOpacitySlider.Value = opacityPct;
-            TintOpacityText.Text = $"%{opacityPct}";
+            TintOpacityText.Text = LocalizationService.Instance.FormatPercent(opacityPct);
 
             int scalePct = (int)Math.Round(Math.Clamp(_working.CardScale, 0.80, 1.20) * 100);
             CardScaleSlider.Value = scalePct;
-            CardScaleText.Text = $"%{scalePct}";
+            CardScaleText.Text = LocalizationService.Instance.FormatPercent(scalePct);
 
             int radius = (int)Math.Round(Math.Clamp(_working.CardCornerRadius, 4.0, 18.0));
             CornerRadiusSlider.Value = radius;
@@ -129,6 +170,15 @@ public partial class AppearanceWindow : Window
         _onAppearanceChanged(_state.Config.Appearance);
     }
 
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressEvents || LanguageCombo.SelectedItem is not ComboBoxItem item || item.Tag is not string lang)
+            return;
+
+        _state.SetLanguage(lang);
+        ApplyLocalizedTexts();
+    }
+
     private void BackdropCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressEvents || BackdropCombo.SelectedIndex < 0)
@@ -144,7 +194,7 @@ public partial class AppearanceWindow : Window
             return;
 
         int pct = (int)Math.Round(e.NewValue);
-        TintOpacityText.Text = $"%{pct}";
+        TintOpacityText.Text = LocalizationService.Instance.FormatPercent(pct);
         if (_suppressEvents)
             return;
 
@@ -222,7 +272,7 @@ public partial class AppearanceWindow : Window
             return;
 
         int pct = (int)Math.Round(e.NewValue);
-        CardScaleText.Text = $"%{pct}";
+        CardScaleText.Text = LocalizationService.Instance.FormatPercent(pct);
         if (_suppressEvents)
             return;
 
@@ -265,6 +315,7 @@ public partial class AppearanceWindow : Window
         _working.CardCornerRadius = defaults.CardCornerRadius;
 
         SyncControlsFromWorking();
+        ApplyLocalizedTexts();
         _onAppearanceChanged(defaults);
     }
 

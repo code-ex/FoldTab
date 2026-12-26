@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using FoldTab.Services;
 
 namespace FoldTab.Models;
 
@@ -16,7 +17,7 @@ public sealed class AppRuleItem
 public sealed class FolderConfig
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "Klasör 1";
+    public string Name { get; set; } = "Folder 1";
     public List<AppRuleItem> Rules { get; set; } = [];
     public bool IsPinned { get; set; } = true;
 }
@@ -41,6 +42,7 @@ public sealed class AppearanceSettings
 
 public sealed class FoldTabConfig
 {
+    public string Language { get; set; } = "en";
     public bool HookEnabled { get; set; } = true;
     public bool LivePreviewsEnabled { get; set; } = true;
     public AppearanceSettings Appearance { get; set; } = new();
@@ -117,7 +119,9 @@ public sealed class SwitcherCardItem : NotifyObject
     }
 
     public string Subtitle => IsFolder
-        ? $"{OpenWindows.Count} pencere açık"
+        ? (OpenWindows.Count == 1
+            ? LocalizationService.Instance.Get("Card.WindowsOpenSingular")
+            : LocalizationService.Instance.Format("Card.WindowsOpenPlural", OpenWindows.Count))
         : (Window?.DisplayName ?? string.Empty);
 
     public IntPtr PreviewHandle => Window?.Handle ?? IntPtr.Zero;
@@ -251,7 +255,11 @@ public sealed class PopoverAppTileItem : NotifyObject
         set => SetField(ref _launchEnabled, value);
     }
 
-    public string StatusText => IsRunning ? "Açık" : (string.IsNullOrWhiteSpace(ExecutablePath) ? "Yol yok" : "Kapalı");
+    public string StatusText => IsRunning
+        ? LocalizationService.Instance.Get("Status.Open")
+        : (string.IsNullOrWhiteSpace(ExecutablePath)
+            ? LocalizationService.Instance.Get("Status.NoPath")
+            : LocalizationService.Instance.Get("Status.Closed"));
 }
 
 public sealed class ExpandedFolderWindowItem : NotifyObject

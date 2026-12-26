@@ -189,7 +189,7 @@ public sealed class WindowEnumerator
         }
         catch
         {
-            return "Uygulama";
+            return LocalizationService.Instance.Get("Default.AppName");
         }
     }
 

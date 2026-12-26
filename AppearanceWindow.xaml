@@ -1,10 +1,10 @@
 <Window x:Class="FoldTab.AppearanceWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FoldTab — Görünüş"
+        Title="FoldTab — Appearance &amp; Settings"
         Icon="Assets/FoldTab.ico"
         Width="460"
-        Height="615"
+        Height="680"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Background="#1E1E1E"
@@ -190,11 +190,13 @@
 
             <!-- Header -->
             <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                <TextBlock Text="Görünüş ve Kişiselleştirme"
+                <TextBlock x:Name="HeaderTitleText"
+                           Text="Appearance &amp; Settings"
                            FontSize="18"
                            FontWeight="SemiBold"
                            Foreground="White"/>
-                <TextBlock Text="Değişiklikler anlık uygulanır ve otomatik kaydedilir."
+                <TextBlock x:Name="HeaderSubtitleText"
+                           Text="Changes apply instantly and are saved automatically."
                            FontSize="11.5"
                            Foreground="#9E9E9E"
                            Margin="0,3,0,0"/>
@@ -206,8 +208,21 @@
                           Padding="0,0,10,0"
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <!-- Language Selector -->
+                    <TextBlock x:Name="LanguageLabel" Text="Language" Style="{StaticResource SectionLabel}"/>
+                    <ComboBox x:Name="LanguageCombo"
+                              Height="34"
+                              Margin="0,0,0,16"
+                              Background="#2B2B2B"
+                              Foreground="#111111"
+                              FontSize="12.5"
+                              SelectionChanged="LanguageCombo_SelectionChanged">
+                        <ComboBoxItem Content="English" Tag="en"/>
+                        <ComboBoxItem Content="Türkçe" Tag="tr"/>
+                    </ComboBox>
+
                     <!-- Backdrop Style -->
-                    <TextBlock Text="Arka Plan Stili" Style="{StaticResource SectionLabel}"/>
+                    <TextBlock x:Name="BackdropLabel" Text="Backdrop Style" Style="{StaticResource SectionLabel}"/>
                     <ComboBox x:Name="BackdropCombo"
                               Height="34"
                               Margin="0,0,0,16"
@@ -215,17 +230,17 @@
                               Foreground="#111111"
                               FontSize="12.5"
                               SelectionChanged="BackdropCombo_SelectionChanged">
-                        <ComboBoxItem Content="Acrylic (Bulanık Cam)" Tag="Acrylic"/>
-                        <ComboBoxItem Content="Mica (Yumuşak Masaüstü)" Tag="Mica"/>
-                        <ComboBoxItem Content="Tabbed Mica" Tag="TabbedMica"/>
-                        <ComboBoxItem Content="Düz Koyu" Tag="SolidDark"/>
+                        <ComboBoxItem x:Name="BackdropItemAcrylic" Content="Acrylic (Blurred Glass)" Tag="Acrylic"/>
+                        <ComboBoxItem x:Name="BackdropItemMica" Content="Mica (Subtle Desktop)" Tag="Mica"/>
+                        <ComboBoxItem x:Name="BackdropItemTabbedMica" Content="Tabbed Mica" Tag="TabbedMica"/>
+                        <ComboBoxItem x:Name="BackdropItemSolidDark" Content="Solid Dark" Tag="SolidDark"/>
                     </ComboBox>
 
                     <!-- Panel Tint Opacity -->
                     <Grid Margin="0,0,0,6">
-                        <TextBlock Text="Arka Plan Koyuluğu (Şeffaflık)" Style="{StaticResource SectionLabel}" Margin="0"/>
+                        <TextBlock x:Name="OpacityLabel" Text="Backdrop Tint Opacity" Style="{StaticResource SectionLabel}" Margin="0"/>
                         <Border HorizontalAlignment="Right" Style="{StaticResource ValuePill}">
-                            <TextBlock x:Name="TintOpacityText" Text="%12" FontSize="11" Foreground="#EAEAEA"/>
+                            <TextBlock x:Name="TintOpacityText" Text="12%" FontSize="11" Foreground="#EAEAEA"/>
                         </Border>
                     </Grid>
                     <Slider x:Name="TintOpacitySlider"
@@ -237,29 +252,29 @@
                             ValueChanged="TintOpacitySlider_ValueChanged"/>
 
                     <!-- Panel Tint Color Swatches -->
-                    <TextBlock Text="Arka Plan Renk Tonu" Style="{StaticResource SectionLabel}"/>
+                    <TextBlock x:Name="TintLabel" Text="Backdrop Tint Color" Style="{StaticResource SectionLabel}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                        <Button x:Name="TintSwatch1" Style="{StaticResource SwatchButton}" Background="#202020" Tag="#202020" ToolTip="Nötr Füme (#202020)" Click="TintSwatch_Click"/>
-                        <Button x:Name="TintSwatch2" Style="{StaticResource SwatchButton}" Background="#141414" Tag="#141414" ToolTip="Derin Siyah (#141414)" Click="TintSwatch_Click"/>
-                        <Button x:Name="TintSwatch3" Style="{StaticResource SwatchButton}" Background="#383838" Tag="#383838" ToolTip="Açık Antrasit (#383838)" Click="TintSwatch_Click"/>
-                        <Button x:Name="TintSwatch4" Style="{StaticResource SwatchButton}" Background="#162033" Tag="#162033" ToolTip="Gece Laciverti (#162033)" Click="TintSwatch_Click"/>
-                        <Button x:Name="TintSwatch5" Style="{StaticResource SwatchButton}" Background="#21182E" Tag="#21182E" ToolTip="Koyu Mor (#21182E)" Click="TintSwatch_Click"/>
+                        <Button x:Name="TintSwatch1" Style="{StaticResource SwatchButton}" Background="#202020" Tag="#202020" Click="TintSwatch_Click"/>
+                        <Button x:Name="TintSwatch2" Style="{StaticResource SwatchButton}" Background="#141414" Tag="#141414" Click="TintSwatch_Click"/>
+                        <Button x:Name="TintSwatch3" Style="{StaticResource SwatchButton}" Background="#383838" Tag="#383838" Click="TintSwatch_Click"/>
+                        <Button x:Name="TintSwatch4" Style="{StaticResource SwatchButton}" Background="#162033" Tag="#162033" Click="TintSwatch_Click"/>
+                        <Button x:Name="TintSwatch5" Style="{StaticResource SwatchButton}" Background="#21182E" Tag="#21182E" Click="TintSwatch_Click"/>
                     </StackPanel>
 
                     <!-- Accent Color Swatches + Hex -->
-                    <TextBlock Text="Seçim ve Vurgu Rengi" Style="{StaticResource SectionLabel}"/>
+                    <TextBlock x:Name="AccentLabel" Text="Selection &amp; Accent Color" Style="{StaticResource SectionLabel}"/>
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="AccentSwatch1" Style="{StaticResource SwatchButton}" Background="#60CDFF" Tag="#60CDFF" ToolTip="Windows Buz Mavisi" Click="AccentSwatch_Click"/>
-                            <Button x:Name="AccentSwatch2" Style="{StaticResource SwatchButton}" Background="#38BDF8" Tag="#38BDF8" ToolTip="Elektrik Mavisi" Click="AccentSwatch_Click"/>
-                            <Button x:Name="AccentSwatch3" Style="{StaticResource SwatchButton}" Background="#A78BFA" Tag="#A78BFA" ToolTip="Lavanta Moru" Click="AccentSwatch_Click"/>
-                            <Button x:Name="AccentSwatch4" Style="{StaticResource SwatchButton}" Background="#34D399" Tag="#34D399" ToolTip="Zümrüt Yeşili" Click="AccentSwatch_Click"/>
-                            <Button x:Name="AccentSwatch5" Style="{StaticResource SwatchButton}" Background="#FB7185" Tag="#FB7185" ToolTip="Mercan Pembesi" Click="AccentSwatch_Click"/>
-                            <Button x:Name="AccentSwatch6" Style="{StaticResource SwatchButton}" Background="#FBBF24" Tag="#FBBF24" ToolTip="Kehribar Sarısı" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch1" Style="{StaticResource SwatchButton}" Background="#60CDFF" Tag="#60CDFF" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch2" Style="{StaticResource SwatchButton}" Background="#38BDF8" Tag="#38BDF8" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch3" Style="{StaticResource SwatchButton}" Background="#A78BFA" Tag="#A78BFA" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch4" Style="{StaticResource SwatchButton}" Background="#34D399" Tag="#34D399" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch5" Style="{StaticResource SwatchButton}" Background="#FB7185" Tag="#FB7185" Click="AccentSwatch_Click"/>
+                            <Button x:Name="AccentSwatch6" Style="{StaticResource SwatchButton}" Background="#FBBF24" Tag="#FBBF24" Click="AccentSwatch_Click"/>
                         </StackPanel>
                         <TextBox Grid.Column="1"
                                  x:Name="AccentHexBox"
@@ -274,16 +289,15 @@
                                  Padding="7,0"
                                  FontSize="12"
                                  Text="#60CDFF"
-                                 ToolTip="Özel HEX renk kodu girin (örn. #60CDFF)"
                                  KeyDown="AccentHexBox_KeyDown"
                                  LostFocus="AccentHexBox_LostFocus"/>
                     </Grid>
 
                     <!-- Card Scale -->
                     <Grid Margin="0,0,0,6">
-                        <TextBlock Text="Kart Boyutu" Style="{StaticResource SectionLabel}" Margin="0"/>
+                        <TextBlock x:Name="CardScaleLabel" Text="Card Size" Style="{StaticResource SectionLabel}" Margin="0"/>
                         <Border HorizontalAlignment="Right" Style="{StaticResource ValuePill}">
-                            <TextBlock x:Name="CardScaleText" Text="%100" FontSize="11" Foreground="#EAEAEA"/>
+                            <TextBlock x:Name="CardScaleText" Text="100%" FontSize="11" Foreground="#EAEAEA"/>
                         </Border>
                     </Grid>
                     <Slider x:Name="CardScaleSlider"
@@ -296,7 +310,7 @@
 
                     <!-- Card Corner Radius -->
                     <Grid Margin="0,0,0,6">
-                        <TextBlock Text="Köşe Yuvarlaklığı" Style="{StaticResource SectionLabel}" Margin="0"/>
+                        <TextBlock x:Name="CornerRadiusLabel" Text="Corner Radius" Style="{StaticResource SectionLabel}" Margin="0"/>
                         <Border HorizontalAlignment="Right" Style="{StaticResource ValuePill}">
                             <TextBlock x:Name="CornerRadiusText" Text="8 px" FontSize="11" Foreground="#EAEAEA"/>
                         </Border>
@@ -320,7 +334,7 @@
                                   Foreground="#F0F0F0"
                                   FontSize="12.5"
                                   VerticalContentAlignment="Center"
-                                  Content="Canlı pencere önizlemelerini göster (DWM)"
+                                  Content="Show live window previews (DWM)"
                                   Checked="LivePreviewsCheckBox_Changed"
                                   Unchecked="LivePreviewsCheckBox_Changed"/>
                     </Border>
@@ -337,18 +351,21 @@
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Column="0"
-                        Content="Varsayılana Sıfırla"
+                        x:Name="ResetButton"
+                        Content="Reset Defaults"
                         Style="{StaticResource ActionBtn}"
                         Click="ResetButton_Click"/>
 
                 <Button Grid.Column="2"
-                        Content="👁 Canlı Önizle"
+                        x:Name="PreviewButton"
+                        Content="👁 Live Preview"
                         Margin="0,0,8,0"
                         Style="{StaticResource PrimaryBtn}"
                         Click="PreviewButton_Click"/>
 
                 <Button Grid.Column="3"
-                        Content="Kapat"
+                        x:Name="CloseButton"
+                        Content="Close"
                         Style="{StaticResource ActionBtn}"
                         Click="CloseButton_Click"/>
             </Grid>

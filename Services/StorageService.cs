@@ -44,6 +44,7 @@ public sealed class StorageService
                 if (cfg is null)
                     return CreateDefaultConfig();
 
+                cfg.Language = LocalizationService.NormalizeLanguageCode(cfg.Language);
                 cfg.Appearance ??= new AppearanceSettings();
                 cfg.Folders ??= [];
                 cfg.CustomOrder ??= [];
@@ -76,6 +77,7 @@ public sealed class StorageService
 
     private static FoldTabConfig CreateDefaultConfig() => new()
     {
+        Language = "en",
         HookEnabled = true,
         LivePreviewsEnabled = true,
         Folders = [],

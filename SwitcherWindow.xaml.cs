@@ -223,8 +223,18 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         DataContext = this;
 
         SourceInitialized += SwitcherWindow_SourceInitialized;
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         BuildPopups();
         ApplyAppearance(_appearance);
+    }
+
+    private void OnLanguageChanged()
+    {
+        ClosePopups();
+        BuildPopups();
+        ApplyAppearance(_appearance);
+        if (IsVisible)
+            RefreshData(resetSelection: false, reverseInitial: false);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -1226,7 +1236,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         {
             IsTopRuleBarDropHovered = true;
             if (_dragGhostActionText is not null)
-                _dragGhostActionText.Text = "📌 Kurallı klasörlere oturt";
+                _dragGhostActionText.Text = LocalizationService.Instance.Get("Drag.PinToRuleBar");
             return;
         }
 
@@ -1239,7 +1249,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                 pill.IsDropTarget = true;
                 _hoveredDropPill = pill;
                 if (_dragGhostActionText is not null)
-                    _dragGhostActionText.Text = $"+ \"{pill.Name}\" klasörüne ekle";
+                    _dragGhostActionText.Text = LocalizationService.Instance.Format("Drag.AddToFolderFmt", pill.Name);
                 return;
             }
         }
@@ -1258,7 +1268,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                 target.InsertBeforeIndicator = !after;
                 target.InsertAfterIndicator = after;
                 if (_dragGhostActionText is not null)
-                    _dragGhostActionText.Text = after ? "Sağına sırala" : "Soluna sırala";
+                    _dragGhostActionText.Text = LocalizationService.Instance.Get(after ? "Drag.MoveRight" : "Drag.MoveLeft");
             }
             else
             {
@@ -1266,28 +1276,28 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                 {
                     target.InsertBeforeIndicator = true;
                     if (_dragGhostActionText is not null)
-                        _dragGhostActionText.Text = "Soluna sırala";
+                        _dragGhostActionText.Text = LocalizationService.Instance.Get("Drag.MoveLeft");
                 }
                 else if (local.X > w * 0.74)
                 {
                     target.InsertAfterIndicator = true;
                     if (_dragGhostActionText is not null)
-                        _dragGhostActionText.Text = "Sağına sırala";
+                        _dragGhostActionText.Text = LocalizationService.Instance.Get("Drag.MoveRight");
                 }
                 else
                 {
                     target.IsMergeTarget = true;
                     if (_dragGhostActionText is not null)
                         _dragGhostActionText.Text = target.IsFolder
-                            ? $"+ \"{target.Name}\" klasörüne ekle"
-                            : "+ Yeni klasör oluştur";
+                            ? LocalizationService.Instance.Format("Drag.AddToFolderFmt", target.Name)
+                            : LocalizationService.Instance.Get("Drag.CreateNewFolder");
                 }
             }
             return;
         }
 
         if (_dragGhostActionText is not null)
-            _dragGhostActionText.Text = "Sırala / Klasörle";
+            _dragGhostActionText.Text = LocalizationService.Instance.Get("Drag.Default");
     }
 
     private void ClearDropHighlights()
@@ -1359,7 +1369,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         if (_dragGhostIcon is not null)
             _dragGhostIcon.Source = card.Icon;
         if (_dragGhostActionText is not null)
-            _dragGhostActionText.Text = "Sırala / Klasörle";
+            _dragGhostActionText.Text = LocalizationService.Instance.Get("Drag.Default");
 
         UpdateDragGhostPosition();
         _dragGhostPopup.IsOpen = true;
@@ -1467,12 +1477,12 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         var selectAllBtn = new System.Windows.Controls.Button
         {
-            Content = "Tümü",
+            Content = LocalizationService.Instance.Get("Chevron.AllButton"),
             Style = (Style)FindResource("DarkSecondaryButton"),
             Padding = new Thickness(8, 5, 8, 5),
             Margin = new Thickness(6, 0, 0, 0),
             FontSize = 11,
-            ToolTip = "Tüm uygulamaları açılacak olarak işaretle / kaldır"
+            ToolTip = LocalizationService.Instance.Get("Chevron.AllTooltip")
         };
         selectAllBtn.Click += (_, _) =>
         {
@@ -1492,7 +1502,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             Width = 30,
             Height = 30,
             Margin = new Thickness(4, 0, 0, 0),
-            ToolTip = "Üst kurallı çubuğa sabitle / kaldır"
+            ToolTip = LocalizationService.Instance.Get("Chevron.PinTooltip")
         };
         _chevronPinButton.Click += (_, _) =>
         {
@@ -1513,7 +1523,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             Width = 30,
             Height = 30,
             Margin = new Thickness(2, 0, 0, 0),
-            ToolTip = "Klasörü sil"
+            ToolTip = LocalizationService.Instance.Get("Chevron.DeleteTooltip")
         };
         deleteBtn.Click += (_, _) =>
         {
@@ -1530,7 +1540,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         // Instruction hint
         stack.Children.Add(new TextBlock
         {
-            Text = "Tıklayarak açılacak uygulamaları seç (mavi çerçeve = açılır):",
+            Text = LocalizationService.Instance.Get("Chevron.Hint"),
             Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x94, 0xA3, 0xB8)),
             FontSize = 11,
             Margin = new Thickness(0, 0, 0, 8)
@@ -1566,7 +1576,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         var addAppBtn = new System.Windows.Controls.Button
         {
-            Content = "+ Uygulama Ekle",
+            Content = LocalizationService.Instance.Get("Chevron.AddAppButton"),
             Style = (Style)FindResource("DarkSecondaryButton")
         };
         addAppBtn.Click += (s, _) => ShowAddAppMenu(addAppBtn);
@@ -1575,7 +1585,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         _chevronLaunchButton = new System.Windows.Controls.Button
         {
-            Content = "▶ Seçilenleri Aç (0)",
+            Content = LocalizationService.Instance.Format("Chevron.LaunchSelectedFmt", 0),
             Style = (Style)FindResource("BluePrimaryButton")
         };
         _chevronLaunchButton.Click += (_, _) =>
@@ -1611,7 +1621,9 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
     private DataTemplate CreatePopoverTileTemplate()
     {
         // Parse XAML so AnimatedBlueBorder receives TileContent cleanly with full data bindings.
-        const string xaml = """
+        string escapedRemoveTooltip = System.Security.SecurityElement.Escape(
+            LocalizationService.Instance.Get("Chevron.RemoveRuleTooltip")) ?? "Remove from folder";
+        string xaml = """
             <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                           xmlns:controls="clr-namespace:FoldTab.Controls;assembly=FoldTab">
@@ -1637,14 +1649,14 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                                     Margin="0,-5,-4,0"
                                     Background="Transparent" Foreground="#CBD5E1"
                                     BorderThickness="0" Cursor="Hand"
-                                    ToolTip="Klasörden kaldır"
+                                    ToolTip="__REMOVE_TOOLTIP__"
                                     Tag="{Binding}"
                                     Name="RemoveRuleBtn"/>
                         </Grid>
                     </controls:AnimatedBlueBorder.TileContent>
                 </controls:AnimatedBlueBorder>
             </DataTemplate>
-            """;
+            """.Replace("__REMOVE_TOOLTIP__", escapedRemoveTooltip);
 
         return (DataTemplate)System.Windows.Markup.XamlReader.Parse(xaml);
     }
@@ -1715,13 +1727,13 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         string folderId = _activeChevronFolderId;
         var menu = new ContextMenu();
 
-        var pickFileItem = new MenuItem { Header = "Bilgisayardan .exe seç..." };
+        var pickFileItem = new MenuItem { Header = LocalizationService.Instance.Get("Chevron.PickExeMenu") };
         pickFileItem.Click += (_, _) =>
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Klasöre eklenecek uygulamayı seç",
-                Filter = "Uygulamalar (*.exe)|*.exe|Tüm dosyalar (*.*)|*.*"
+                Title = LocalizationService.Instance.Get("Chevron.ExeDialogTitle"),
+                Filter = LocalizationService.Instance.Get("Chevron.ExeDialogFilter")
             };
             if (dlg.ShowDialog(this) == true)
             {
@@ -1743,7 +1755,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             menu.Items.Add(new Separator());
             foreach (var win in openApps)
             {
-                var item = new MenuItem { Header = $"Açık: {win.DisplayName}" };
+                var item = new MenuItem { Header = LocalizationService.Instance.Format("Chevron.OpenAppMenuFmt", win.DisplayName) };
                 var captured = win;
                 item.Click += (_, _) =>
                 {
@@ -1795,8 +1807,8 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         if (_chevronPinButton is null) return;
         _chevronPinButton.Opacity = isPinned ? 1.0 : 0.45;
         _chevronPinButton.ToolTip = isPinned
-            ? "Üst kurallı çubuktan kaldır (klasör korunur)"
-            : "Üst kurallı çubuğa sabitle";
+            ? LocalizationService.Instance.Get("Chevron.UnpinTooltip")
+            : LocalizationService.Instance.Get("Chevron.PinTooltip");
     }
 
     private void ReloadChevronTiles(string folderId)
@@ -1829,7 +1841,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         if (_chevronLaunchButton is null)
             return;
         int count = _popoverTiles.Count(t => t.LaunchEnabled);
-        _chevronLaunchButton.Content = $"▶ Seçilenleri Aç ({count})";
+        _chevronLaunchButton.Content = LocalizationService.Instance.Format("Chevron.LaunchSelectedFmt", count);
         _chevronLaunchButton.IsEnabled = count > 0;
     }
 
@@ -1878,7 +1890,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         var bringAllBtn = new System.Windows.Controls.Button
         {
-            Content = "⊞ Tümünü Öne Getir",
+            Content = LocalizationService.Instance.Get("Expand.BringAllButton"),
             Style = (Style)FindResource("BluePrimaryButton"),
             Padding = new Thickness(10, 5, 10, 5)
         };
@@ -1904,7 +1916,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
 
-        const string itemXaml = """
+        string itemXaml = """
             <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
                 <Border Margin="0,0,0,6"
@@ -1943,17 +1955,18 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                                        TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding DisplayName}" Foreground="#A6A6A6" FontSize="10.5"/>
                         </StackPanel>
-                        <Button Grid.Column="2" Content="↗ Çıkar"
+                        <Button Grid.Column="2" Content="__EJECT_TEXT__"
                                 Name="EjectWinBtn"
                                 Tag="{Binding}"
                                 Background="#24FFFFFF" Foreground="#E2E8F0"
                                 BorderThickness="0" Padding="8,4" Margin="8,0,0,0"
                                 FontSize="11" Cursor="Hand"
-                                ToolTip="Bu uygulamayı klasörden çıkar"/>
+                                ToolTip="__EJECT_TOOLTIP__"/>
                     </Grid>
                 </Border>
             </DataTemplate>
-            """;
+            """.Replace("__EJECT_TEXT__", System.Security.SecurityElement.Escape(LocalizationService.Instance.Get("Expand.EjectButton")) ?? "↗ Remove")
+               .Replace("__EJECT_TOOLTIP__", System.Security.SecurityElement.Escape(LocalizationService.Instance.Get("Expand.EjectTooltip")) ?? "Remove this app from folder");
 
         _expandWindowsControl = new ItemsControl
         {
@@ -1964,7 +1977,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         stack.Children.Add(new TextBlock
         {
-            Text = "↑ / ↓: Gez   •   Enter: Aç   •   Shift+Enter: Tümü   •   Esc: Sağdaki Karta Geç",
+            Text = LocalizationService.Instance.Get("Expand.FooterHint"),
             Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9E, 0x9E, 0x9E)),
             FontSize = 10.5,
             Margin = new Thickness(0, 8, 0, 0),

@@ -24,7 +24,12 @@ public partial class App : System.Windows.Application
     private AltTabHookService? _hook;
     private SwitcherWindow? _switcherWindow;
     private AppearanceWindow? _appearanceWindow;
+    private Forms.ToolStripMenuItem? _openMenuItem;
+    private Forms.ToolStripMenuItem? _appearanceMenuItem;
+    private Forms.ToolStripMenuItem? _hookMenuItem;
     private Forms.ToolStripMenuItem? _previewMenuItem;
+    private Forms.ToolStripMenuItem? _startupMenuItem;
+    private Forms.ToolStripMenuItem? _exitMenuItem;
     private Forms.NotifyIcon? _trayIcon;
     private Drawing.Icon? _generatedIcon;
     private bool _isShuttingDown;
@@ -60,6 +65,7 @@ public partial class App : System.Windows.Application
         _hook.NavigationKeyPressed += (vk, shift) => _switcherWindow.HandleNavigationKey(vk, shift);
 
         CreateTrayIcon();
+        LocalizationService.Instance.LanguageChanged += () => Dispatcher.BeginInvoke(ApplyTrayLocalization);
     }
 
     private void CreateTrayIcon()
@@ -68,35 +74,35 @@ public partial class App : System.Windows.Application
 
         var menu = new Forms.ContextMenuStrip();
 
-        var openItem = new Forms.ToolStripMenuItem("FoldTab'ı Aç (Düzenleme Modu)")
+        _openMenuItem = new Forms.ToolStripMenuItem
         {
             Font = new Drawing.Font(menu.Font, Drawing.FontStyle.Bold)
         };
-        openItem.Click += (_, _) => Dispatcher.BeginInvoke(() => _switcherWindow?.ShowInEditMode());
-        menu.Items.Add(openItem);
+        _openMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(() => _switcherWindow?.ShowInEditMode());
+        menu.Items.Add(_openMenuItem);
 
-        var appearanceItem = new Forms.ToolStripMenuItem("Görünüş...");
-        appearanceItem.Click += (_, _) => Dispatcher.BeginInvoke(OpenAppearanceWindow);
-        menu.Items.Add(appearanceItem);
+        _appearanceMenuItem = new Forms.ToolStripMenuItem();
+        _appearanceMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(OpenAppearanceWindow);
+        menu.Items.Add(_appearanceMenuItem);
 
         menu.Items.Add(new Forms.ToolStripSeparator());
 
-        var hookItem = new Forms.ToolStripMenuItem("Alt+Tab Yakalama Aktif")
+        _hookMenuItem = new Forms.ToolStripMenuItem
         {
             Checked = _state?.Config.HookEnabled ?? true,
             CheckOnClick = true
         };
-        hookItem.CheckedChanged += (_, _) =>
+        _hookMenuItem.CheckedChanged += (_, _) =>
         {
-            if (_state is null || _hook is null) return;
-            _hook.IsHookEnabled = hookItem.Checked;
-            _state.SetHookEnabled(hookItem.Checked);
-            if (!hookItem.Checked)
+            if (_state is null || _hook is null || _hookMenuItem is null) return;
+            _hook.IsHookEnabled = _hookMenuItem.Checked;
+            _state.SetHookEnabled(_hookMenuItem.Checked);
+            if (!_hookMenuItem.Checked)
                 _switcherWindow?.HideSwitcher();
         };
-        menu.Items.Add(hookItem);
+        menu.Items.Add(_hookMenuItem);
 
-        _previewMenuItem = new Forms.ToolStripMenuItem("Canlı Pencere Önizlemeleri (DWM)")
+        _previewMenuItem = new Forms.ToolStripMenuItem
         {
             Checked = _state?.Config.LivePreviewsEnabled ?? true,
             CheckOnClick = true
@@ -109,24 +115,27 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(_previewMenuItem);
 
-        var startupItem = new Forms.ToolStripMenuItem("Windows Başlangıcında Çalıştır")
+        _startupMenuItem = new Forms.ToolStripMenuItem
         {
             Checked = IsAutoStartEnabled(),
             CheckOnClick = true
         };
-        startupItem.CheckedChanged += (_, _) => SetAutoStart(startupItem.Checked);
-        menu.Items.Add(startupItem);
+        _startupMenuItem.CheckedChanged += (_, _) =>
+        {
+            if (_startupMenuItem is null) return;
+            SetAutoStart(_startupMenuItem.Checked);
+        };
+        menu.Items.Add(_startupMenuItem);
 
         menu.Items.Add(new Forms.ToolStripSeparator());
 
-        var exitItem = new Forms.ToolStripMenuItem("Çıkış");
-        exitItem.Click += (_, _) => ShutdownApp();
-        menu.Items.Add(exitItem);
+        _exitMenuItem = new Forms.ToolStripMenuItem();
+        _exitMenuItem.Click += (_, _) => ShutdownApp();
+        menu.Items.Add(_exitMenuItem);
 
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = _generatedIcon,
-            Text = "FoldTab — Klasörlü Alt+Tab",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -135,6 +144,20 @@ public partial class App : System.Windows.Application
             if (args.Button == Forms.MouseButtons.Left)
                 Dispatcher.BeginInvoke(() => _switcherWindow?.ShowInEditMode());
         };
+
+        ApplyTrayLocalization();
+    }
+
+    private void ApplyTrayLocalization()
+    {
+        var loc = LocalizationService.Instance;
+        if (_trayIcon is not null) _trayIcon.Text = loc.Get("Tray.Tooltip");
+        if (_openMenuItem is not null) _openMenuItem.Text = loc.Get("Tray.OpenEditMode");
+        if (_appearanceMenuItem is not null) _appearanceMenuItem.Text = loc.Get("Tray.Appearance");
+        if (_hookMenuItem is not null) _hookMenuItem.Text = loc.Get("Tray.HookActive");
+        if (_previewMenuItem is not null) _previewMenuItem.Text = loc.Get("Tray.LivePreviews");
+        if (_startupMenuItem is not null) _startupMenuItem.Text = loc.Get("Tray.StartWithWindows");
+        if (_exitMenuItem is not null) _exitMenuItem.Text = loc.Get("Tray.Exit");
     }
 
     private static Drawing.Icon? LoadEmbeddedTrayIcon()

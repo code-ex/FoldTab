@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:controls="clr-namespace:FoldTab.Controls"
+        xmlns:services="clr-namespace:FoldTab.Services"
         Title="FoldTab"
         Icon="Assets/FoldTab.ico"
         WindowStyle="None"
@@ -382,7 +383,7 @@
                                             <Button Width="24" Height="24"
                                                     Style="{StaticResource IconChipButton}"
                                                     Background="#2260CDFF"
-                                                    ToolTip="Workspace'i başlat (seçili uygulamaları aç)"
+                                                    ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Pill.LaunchTooltip]}"
                                                     Tag="{Binding}"
                                                     Click="PillPlayButton_Click">
                                                 <TextBlock Text="▶" FontSize="9.5" Foreground="#9CE0FF"
@@ -395,7 +396,7 @@
                                                      Margin="7,0,0,0"
                                                      VerticalAlignment="Center"
                                                      Visibility="{Binding HasOpenWindows, Converter={StaticResource BoolToVis}}"
-                                                     ToolTip="Bu klasörde açık pencere var"/>
+                                                     ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Pill.HasOpenWindowsTooltip]}"/>
 
                                             <!-- Folder name -->
                                             <TextBlock Text="{Binding Name}"
@@ -422,7 +423,7 @@
                                             <!-- Chevron notch: Select which apps launch -->
                                             <Button Width="22" Height="22"
                                                     Style="{StaticResource IconChipButton}"
-                                                    ToolTip="Hangi uygulamaların açılacağını seç"
+                                                    ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Pill.SelectAppsTooltip]}"
                                                     Tag="{Binding}"
                                                     Click="PillChevronButton_Click">
                                                 <TextBlock Text="▾" FontSize="11.5" Foreground="#E0E0E0"
@@ -439,7 +440,7 @@
                                 Width="32" Height="32"
                                 Style="{StaticResource IconChipButton}"
                                 Background="#2A222222"
-                                ToolTip="Yeni kurallı klasör oluştur"
+                                ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TopBar.NewFolderTooltip]}"
                                 Click="AddFolderButton_Click">
                             <Border Width="32" Height="32"
                                     CornerRadius="16"
@@ -462,7 +463,7 @@
                                 BorderThickness="1"
                                 VerticalAlignment="Center"
                                 Visibility="{Binding DataContext.IsDraggingFolder, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="📌 Kurallı kısma oturtmak için buraya bırak"
+                            <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TopBar.DropToPinHint]}"
                                        Foreground="#E0F4FF"
                                        FontSize="11.5"
                                        FontWeight="Medium"/>
@@ -482,8 +483,8 @@
                             VerticalAlignment="Center"
                             Cursor="Hand"
                             MouseLeftButtonDown="EditLockBadge_Click"
-                            ToolTip="Düzenleme kilidi açık — Alt tuşunu bıraksanız da kapanmaz. Kapatmak için tıklayın.">
-                        <TextBlock Text="📌 Düzenleme Modu" FontSize="11.5" Foreground="#DCEFFF" FontWeight="SemiBold"/>
+                            ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TopBar.EditModeTooltip]}">
+                        <TextBlock Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[TopBar.EditModeBadge]}" FontSize="11.5" Foreground="#DCEFFF" FontWeight="SemiBold"/>
                     </Border>
                 </Grid>
             </Border>
@@ -573,7 +574,7 @@
                                                                FontSize="12.5"
                                                                VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
-                                                               ToolTip="Adı değiştirmek için çift tıklayın"
+                                                               ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Card.DoubleClickRenameTooltip]}"
                                                                Tag="{Binding}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
@@ -607,7 +608,7 @@
                                                     <Button Grid.Column="1"
                                                             Width="26" Height="26"
                                                             Style="{StaticResource IconChipButton}"
-                                                            ToolTip="Klasördeki tüm pencereleri birlikte öne getir (Shift+Enter)"
+                                                            ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Card.BringAllTooltip]}"
                                                             Tag="{Binding}"
                                                             Click="FolderBringAllButton_Click">
                                                         <TextBlock Text="⊞" FontSize="13.5" Foreground="#9CE0FF"/>
@@ -617,7 +618,7 @@
                                                     <Button Grid.Column="2"
                                                             Width="24" Height="24"
                                                             Style="{StaticResource IconChipButton}"
-                                                            ToolTip="Klasördeki uygulamaları düzenle / başlat"
+                                                            ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Card.EditLaunchTooltip]}"
                                                             Tag="{Binding}"
                                                             Click="FolderCardChevronButton_Click">
                                                         <TextBlock Text="▾" FontSize="12" Foreground="#D4D4D4"/>
@@ -723,7 +724,7 @@
                                                     <!-- Close Window button (visible on card hover) -->
                                                     <Button Grid.Column="3"
                                                             Tag="{Binding}"
-                                                            ToolTip="Pencereyi kapat"
+                                                            ToolTip="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Card.CloseWindowTooltip]}"
                                                             Click="CloseWindowButton_Click">
                                                         <Button.Style>
                                                             <Style TargetType="Button" BasedOn="{StaticResource CardCloseButton}">
@@ -782,7 +783,7 @@
             <TextBlock Grid.Row="3"
                        Margin="0,12,0,0"
                        Visibility="{Binding IsEditLocked, Converter={StaticResource BoolToVis}}"
-                       Text="Sürükle: Sırala   •   Kartın Ortasına Bırak: Klasör Oluştur   •   Shift+Enter: Klasörü Toplu Öne Getir   •   Esc: Kapat"
+                       Text="{Binding Source={x:Static services:LocalizationService.Instance}, Path=[Switcher.BottomHint]}"
                        Foreground="#B5B5B5"
                        FontSize="11.5"
                        HorizontalAlignment="Center"/>

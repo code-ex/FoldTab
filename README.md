@@ -5,65 +5,70 @@
 <h1 align="center">FoldTab</h1>
 
 <p align="center">
-  Windows 11 için native <strong>C# (.NET 9 WPF + Win32/DWM)</strong> ile geliştirilmiş,<br/>
-  sürükle-bırak klasörlemeli, sıralanabilir ve workspace başlatıcılı Alt+Tab pencere seçici.
+  <strong>English</strong> · <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p align="center">
+  A lightweight native <strong>C# (.NET 9 WPF + Win32/DWM)</strong> Alt+Tab replacement for Windows 11<br/>
+  with drag-and-drop folders, persistent custom ordering, a workspace launcher, and Fluent Acrylic glass UI.
 </p>
 
 ---
 
-## Özellikler
+## Features
 
-- **Gerçek Alt+Tab Devralma:** `WH_KEYBOARD_LL` kancasıyla Windows'un varsayılan Alt+Tab ekranını devralır. Sistem tepsisinden tek tıkla kapatıp Windows'un varsayılan Alt+Tab'ına dönülebilir.
-- **Windows 11 Fluent Acrylic Cam Arayüzü:** Gerçek `DWMWA_SYSTEMBACKDROP_TYPE` bulanık cam efekti, çift katmanlı seçim çerçevesi, geniş 16:10 kartlar, kart üstü `✕` pencere kapatma tuşu ve çoklu monitör/HiDPI tam merkezleme.
-- **Sürükle-Bırak ile Sıralama ve Klasör Oluşturma:**
-  - Bir kartı başka bir kartın **sol veya sağ kenarına** bırak → sıralama kalıcı olarak değişir.
-  - Bir pencere kartını başka bir pencere kartının **ortasına** bırak → anında yeni klasör oluşur ve adlandırma kutusu açılır.
-  - Bir pencere kartını aktif klasör kartının ortasına veya üstteki kurallı baloncuğa bırak → o klasöre eklenir.
-  - Bir **klasör kartını yukarı sürükle** → üstteki kurallı baloncuk çubuğuna kalıcı olarak sabitlenir.
-- **Üst Satır — Kurallı Klasör Baloncukları & Workspace Başlatıcı (`[ ▶ | Klasör | ▾ ]` + `+`):**
-  - `▶` **Başlat Tuşu:** Klasördeki seçili (animasyonlu mavi çerçeveli) uygulamaları tek tıkla workspace gibi açar.
-  - `▾` **Çentik (Uygulama Seçici):** Hangi uygulamaların açılacağını seçmeni, klasöre `.exe` veya açık pencere eklemeni, yeniden adlandırmanı, üst çubuğa sabitlemeni/kaldırmanı veya silmeni sağlar.
-  - İçinde açık pencere bulunan sabitlenmiş klasörlerde isim yanında canlı mavi nokta gösterilir.
-- **Akıllı Klasör İçi `Alt+Tab` & Tek `Esc` ile Çıkış:**
-  - Çalıştığın pencere en az 2 açık pencereli bir klasörün içindeyse, `Alt+Tab` doğrudan o klasörü açıp bir sonraki pencereyi seçili getirir.
-  - İlk `Alt+Tab` anından itibaren `↑ / ↓ / ← / → / Tab` ok tuşları (WPF `Key.System` + hook yönlendirmesi) sorunsuz çalışır.
-  - **Tek `Esc`:** Klasör açılımını kapatıp seçimi anında klasörün **bir sağındaki karta** atar. **İkinci `Esc`:** FoldTab'ı kapatır.
-- **6'lı Satır Düzeni & Modern İnce Overlay Scrollbar:**
-  - `UniformGrid` ile 1–6 kart tek satırda, her 6 kartta bir yeni satırda düzenli sıralanır.
-  - Satırlar ekrana sığdığı sürece scrollbar hiç çıkmaz; çok fazla uygulama olduğunda oksuz, şeffaf izli, kart genişliğinden yer çalmayan ince yuvarlatılmış kapsül scrollbar görünür.
-- **Sistem Tepsisi → `Görünüş...` Kişiselleştirme Penceresi:**
-  - Arka plan stili (`Acrylic`, `Mica`, `Tabbed Mica`, `Düz Koyu`), şeffaflık/koyuluk, arka plan tonu, seçim/vurgu rengi (hazır palet + özel HEX), kart boyutu, köşe yuvarlaklığı ve DWM canlı önizleme ayarı anlık uygulanıp `config.json`'a kaydedilir.
-- **DWM Canlı Önizleme + Ultra Hafif Mod:** İstenildiğinde canlı pencere önizlemeleri kapatılıp sadece ikon + başlık moduna geçilebilir. Electron kullanılmaz, sıfır harici NuGet bağımlılığına sahiptir.
+- **Native Alt+Tab Capture:** Intercepts Windows' default Alt+Tab switcher using a lightweight low-level keyboard hook (`WH_KEYBOARD_LL`). Toggle it off anytime from the system tray to revert immediately to the stock Windows switcher.
+- **Windows 11 Fluent Acrylic UI:** Real `DWMWA_SYSTEMBACKDROP_TYPE` blurred glass backdrop, unmistakable double-ring selection highlight, spacious 16:10 widescreen cards, hover `✕` close buttons, and accurate per-monitor HiDPI centering.
+- **Drag-and-Drop Reordering & Folder Creation:**
+  - Drag a card to the **left or right edge** of another card → permanently reorders your cards.
+  - Drag a window card onto the **center** of another window card → instantly creates a named folder and focuses inline renaming.
+  - Drag a window card onto an active folder card or top rule pill → adds it to that folder.
+  - Drag an **active folder card up** to the top rule bar → permanently pins it as a reusable workspace pill.
+- **Top Rule Bar — Workspace Pills & Launcher (`[ ▶ | Folder | ▾ ]` + `+`):**
+  - **`▶` Play button:** Launches all enabled apps (highlighted with an animated rotating blue border) in one click like a saved workspace.
+  - **`▾` Chevron selector:** Pick which apps launch on startup, add running windows or `.exe` paths, rename, pin/unpin from the top bar, or delete the folder.
+  - Pinned folders with open windows show a subtle live status dot next to their name.
+- **Smart In-Folder `Alt+Tab` & Single-`Esc` Jump:**
+  - When your active window belongs to a folder with 2+ open windows, pressing `Alt+Tab` immediately expands that folder and selects the next window inside.
+  - Arrow keys (`↑ / ↓ / ← / →`) and `Tab` work right from the very first `Alt+Tab` press (handling both WPF `Key.System` and low-level hook routing).
+  - **First `Esc`:** Closes the expanded folder and jumps selection straight to the **card to the right**. **Second `Esc`:** Closes FoldTab.
+- **6-Per-Row Grid & Modern Overlay Pill Scrollbar:**
+  - `UniformGrid` keeps 1–6 cards on a single clean row and starts a new row every 6 cards.
+  - No scrollbar appears while rows fit on screen; when many apps overflow, a slim, arrowless, transparent-track overlay capsule scrollbar floats over content without stealing card width.
+- **System Tray → `Appearance & Settings...` (Live Personalization):**
+  - Switch **Language (`English` / `Türkçe`)** live without restarting.
+  - Customize Backdrop Style (`Acrylic`, `Mica`, `Tabbed Mica`, `Solid Dark`), Tint Opacity, Tint Color, Selection/Accent Color (presets + custom HEX), Card Size, Corner Radius, and DWM Live Previews — all applied instantly and persisted to disk.
+- **Zero Bloat:** Built with zero external NuGet packages and no Electron. Optional lightweight icon-only mode available for minimal RAM/CPU usage.
 
-## Kısayollar
+## Keyboard Shortcuts
 
-| Kısayol | İşlev |
+| Shortcut | Action |
 | :--- | :--- |
-| `Alt+Tab` / `Alt+Shift+Tab` | Seçiciyi aç ve kartlar (veya aktif klasör içi pencereler) arasında gez |
-| `↑ / ↓ / ← / →` / `Tab` | Ana kartlar veya açık klasör içi pencereler arasında gez |
-| `Enter` | Seçili pencereye geç (klasörse içini aç) |
-| `Shift+Enter` | Seçili klasördeki tüm açık pencereleri topluca öne getir |
-| `Esc` | Açık klasörden bir sağdaki karta atla; ikinci `Esc` ile kapat |
+| `Alt+Tab` / `Alt+Shift+Tab` | Open switcher and cycle cards (or windows inside the active folder) |
+| `↑ / ↓ / ← / →` / `Tab` | Navigate main cards or items inside an expanded folder |
+| `Enter` | Switch to selected window (or expand selected folder) |
+| `Shift+Enter` | Bring all open windows in the selected folder to the front together |
+| `Esc` | Jump right out of an expanded folder; second `Esc` closes FoldTab |
 
-## Ayarlar ve Kalıcılık
+## Configuration & Persistence
 
-Tüm klasörler, uygulama kuralları, özel sıralama ve görünüş ayarları şu dosyada atomik olarak saklanır:
+All folders, app rules, custom card ordering, language preference, and appearance settings are saved atomically to:
 
 `%LocalAppData%\FoldTab\config.json`
 
-## Derleme ve Test
+## Build & Test
 
 ```powershell
 dotnet build FoldTab.sln -c Release
-dotnet run --project tests\FoldTab.Tests\FoldTab.Tests.csproj
+dotnet run --project tests\FoldTab.Tests\FoldTab.Tests.csproj -c Release
 ```
 
-Üretilen çalıştırılabilir dosya:
+Output executable:
 
 `bin\Release\net9.0-windows\FoldTab.exe`
 
-> Not: Windows UIPI güvenliği nedeniyle yönetici (Admin) haklı bir pencere (ör. Görev Yöneticisi) odaktayken standart kullanıcı haklarıyla çalışan bir kısayol kancası `Alt+Tab`'ı yakalayamaz. Bu pencerelerde de çalışması için `FoldTab.exe` yönetici olarak başlatılabilir.
+> **Note:** Due to Windows UIPI security, a standard-privilege keyboard hook cannot intercept `Alt+Tab` while an elevated (Admin) window (such as Task Manager) is focused. Run `FoldTab.exe` as Administrator if you need it active over elevated windows.
 
-## Lisans
+## License
 
-Bu proje [MIT Lisansı](LICENSE) altında paylaşılmaktadır.
+Licensed under the [MIT License](LICENSE).

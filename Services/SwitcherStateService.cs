@@ -12,6 +12,8 @@ public sealed class SwitcherStateService
     {
         _storage = storage;
         Config = initialConfig ?? storage.Load();
+        Config.Language = LocalizationService.NormalizeLanguageCode(Config.Language);
+        LocalizationService.Instance.SetLanguage(Config.Language);
     }
 
     public static string FolderOrderKey(string folderId) => $"folder:{folderId}";
@@ -233,7 +235,7 @@ public sealed class SwitcherStateService
         AddRuleIfMissing(folder, new AppRuleItem
         {
             AppKey = normalizedKey,
-            DisplayName = string.IsNullOrWhiteSpace(name) ? "Uygulama" : name,
+            DisplayName = string.IsNullOrWhiteSpace(name) ? LocalizationService.Instance.Get("Default.AppName") : name,
             ExecutablePath = exePath.Trim(),
             LaunchEnabled = true
         });
@@ -374,6 +376,14 @@ public sealed class SwitcherStateService
         Persist();
     }
 
+    public void SetLanguage(string language)
+    {
+        string normalized = LocalizationService.NormalizeLanguageCode(language);
+        Config.Language = normalized;
+        LocalizationService.Instance.SetLanguage(normalized);
+        Persist();
+    }
+
     public void SetLivePreviewsEnabled(bool enabled)
     {
         Config.LivePreviewsEnabled = enabled;
@@ -425,10 +435,11 @@ public sealed class SwitcherStateService
 
     private string GenerateNextFolderName()
     {
+        string prefix = LocalizationService.Instance.Get("Default.FolderPrefix");
         int n = 1;
-        while (Config.Folders.Any(f => string.Equals(f.Name, $"Klasör {n}", StringComparison.OrdinalIgnoreCase)))
+        while (Config.Folders.Any(f => string.Equals(f.Name, $"{prefix} {n}", StringComparison.OrdinalIgnoreCase)))
             n++;
-        return $"Klasör {n}";
+        return $"{prefix} {n}";
     }
 
     private static AppRuleItem CreateRuleFromWindow(OpenWindowInfo window) => new()
