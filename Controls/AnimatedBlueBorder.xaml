@@ -1,0 +1,49 @@
+<UserControl x:Class="FoldTab.Controls.AnimatedBlueBorder"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="RootControl"
+             RenderTransformOrigin="0.5,0.5">
+    <UserControl.RenderTransform>
+        <ScaleTransform x:Name="PulseScale" ScaleX="1" ScaleY="1"/>
+    </UserControl.RenderTransform>
+
+    <Grid>
+        <!-- Inactive subtle border -->
+        <Border x:Name="InactiveFrame"
+                CornerRadius="{Binding CornerRadius, ElementName=RootControl}"
+                Background="#141822"
+                BorderBrush="#2CFFFFFF"
+                BorderThickness="1"/>
+
+        <!-- Active glowing blue outer halo -->
+        <Border x:Name="GlowHalo"
+                CornerRadius="{Binding CornerRadius, ElementName=RootControl}"
+                Opacity="0"
+                IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#1E3A8A" Offset="0"/>
+                    <GradientStop Color="#38BDF8" Offset="0.45"/>
+                    <GradientStop Color="#60A5FA" Offset="0.65"/>
+                    <GradientStop Color="#2563EB" Offset="1"/>
+                    <LinearGradientBrush.RelativeTransform>
+                        <RotateTransform x:Name="HaloAngle" Angle="0" CenterX="0.5" CenterY="0.5"/>
+                    </LinearGradientBrush.RelativeTransform>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+                <DropShadowEffect Color="#3B82F6" BlurRadius="12" ShadowDepth="0" Opacity="0.72"/>
+            </Border.Effect>
+        </Border>
+
+        <!-- Inner surface masking halo to form a crisp 2px animated ring -->
+        <Border x:Name="InnerSurface"
+                Margin="2"
+                CornerRadius="{Binding InnerCornerRadius, ElementName=RootControl}"
+                Background="#161D2E">
+            <ContentPresenter x:Name="ContentHost"
+                              Opacity="0.60"
+                              Content="{Binding TileContent, ElementName=RootControl}"/>
+        </Border>
+    </Grid>
+</UserControl>
