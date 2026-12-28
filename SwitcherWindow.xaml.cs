@@ -1194,7 +1194,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         if (dropPill is not null && dragged.IsSingleWindow && dragged.Window is not null)
         {
-            _state.AddWindowToFolder(dragged.Window, dropPill.FolderId);
+            _state.AddWindowToFolder(dragged.Window, dropPill.FolderId, _currentOpenWindows);
             RefreshData(resetSelection: false, reverseInitial: false);
             return;
         }
@@ -1205,13 +1205,13 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             {
                 if (dropCard.IsSingleWindow && dropCard.Window is not null)
                 {
-                    var newFolder = _state.MergeWindowsIntoNewFolder(dragged.Window, dropCard.Window, currentOrderKeys);
+                    var newFolder = _state.MergeWindowsIntoNewFolder(dragged.Window, dropCard.Window, currentOrderKeys, _currentOpenWindows);
                     _pendingRenameFolderId = newFolder.Id;
                     RefreshData(resetSelection: false, reverseInitial: false);
                 }
                 else if (dropCard.IsFolder && dropCard.Folder is not null)
                 {
-                    _state.AddWindowToFolder(dragged.Window, dropCard.Folder.Id);
+                    _state.AddWindowToFolder(dragged.Window, dropCard.Folder.Id, _currentOpenWindows);
                     RefreshData(resetSelection: false, reverseInitial: false);
                 }
             }
@@ -1712,7 +1712,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         if (sender is FrameworkElement fe && fe.Tag is PopoverAppTileItem tile)
         {
-            _state.RemoveRuleFromFolder(_activeChevronFolderId, tile.AppKey);
+            _state.RemoveRuleFromFolder(_activeChevronFolderId, tile.AppKey, _currentOpenWindows);
             ReloadChevronTiles(_activeChevronFolderId);
             RefreshData(resetSelection: false, reverseInitial: false);
             e.Handled = true;
@@ -1744,22 +1744,29 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         };
         menu.Items.Add(pickFileItem);
 
-        var openApps = _currentOpenWindows
-            .GroupBy(w => w.AppKey, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .Where(w => !_popoverTiles.Any(t => string.Equals(t.AppKey, w.AppKey, StringComparison.OrdinalIgnoreCase)))
+        var openWindowsNotInFolder = _currentOpenWindows
+            .Where(w => _state.GetFolderIdForWindow(w) != folderId)
             .ToList();
 
-        if (openApps.Count > 0)
+        var appCounts = openWindowsNotInFolder
+            .GroupBy(w => w.AppKey, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+        if (openWindowsNotInFolder.Count > 0)
         {
             menu.Items.Add(new Separator());
-            foreach (var win in openApps)
+            foreach (var win in openWindowsNotInFolder)
             {
-                var item = new MenuItem { Header = LocalizationService.Instance.Format("Chevron.OpenAppMenuFmt", win.DisplayName) };
+                string label = appCounts[win.AppKey] > 1 ||
+                               _popoverTiles.Any(t => string.Equals(t.AppKey, win.AppKey, StringComparison.OrdinalIgnoreCase))
+                    ? $"{win.DisplayName} — {(win.Title.Length > 34 ? win.Title[..34] + "..." : win.Title)}"
+                    : win.DisplayName;
+
+                var item = new MenuItem { Header = LocalizationService.Instance.Format("Chevron.OpenAppMenuFmt", label) };
                 var captured = win;
                 item.Click += (_, _) =>
                 {
-                    _state.AddWindowToFolder(captured, folderId);
+                    _state.AddWindowToFolder(captured, folderId, _currentOpenWindows);
                     ReloadChevronTiles(folderId);
                     RefreshData(resetSelection: false, reverseInitial: false);
                 };
@@ -2143,7 +2150,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         if (sender is FrameworkElement fe && fe.Tag is ExpandedFolderWindowItem item)
         {
             string fid = _activeExpandFolderId;
-            _state.RemoveRuleFromFolder(fid, item.Window.AppKey);
+            _state.EjectWindowFromFolder(fid, item.Window, _currentOpenWindows);
             ClosePopups();
             RefreshData(resetSelection: false, reverseInitial: false);
             e.Handled = true;

@@ -6,6 +6,11 @@ namespace FoldTab.Services;
 public sealed class SwitcherStateService
 {
     private readonly StorageService _storage;
+    // Session-only per-HWND overrides so individual windows of multi-window apps (e.g. Opera, Chrome)
+    // can be moved, ejected, or grouped independently without affecting sibling windows.
+    // Non-null value = assigned folderId; null value = explicitly standalone.
+    private readonly Dictionary<IntPtr, string?> _windowFolderOverrides = [];
+
     public FoldTabConfig Config { get; }
 
     public SwitcherStateService(StorageService storage, FoldTabConfig? initialConfig = null)
@@ -18,6 +23,7 @@ public sealed class SwitcherStateService
 
     public static string FolderOrderKey(string folderId) => $"folder:{folderId}";
     public static string AppOrderKey(string appKey) => $"app:{appKey}";
+    public static string WindowOrderKey(IntPtr handle) => $"win:{handle.ToInt64()}";
 
     public static (int FolderIndex, int ForegroundWindowIndex)? FindActiveFolderForForegroundWindow(
         IReadOnlyList<SwitcherCardItem> mainCards,
@@ -52,6 +58,22 @@ public sealed class SwitcherStateService
         return (folderIndex + 1) % mainCardsCount;
     }
 
+    public string? GetFolderIdForWindow(OpenWindowInfo window)
+    {
+        if (_windowFolderOverrides.TryGetValue(window.Handle, out string? overrideFolderId))
+        {
+            if (overrideFolderId is null)
+                return null;
+            if (Config.Folders.Any(f => f.Id == overrideFolderId))
+                return overrideFolderId;
+
+            _windowFolderOverrides.Remove(window.Handle);
+        }
+
+        return Config.Folders.FirstOrDefault(f =>
+            f.Rules.Any(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase)))?.Id;
+    }
+
     public SwitcherSnapshot BuildSnapshot(IReadOnlyList<OpenWindowInfo> openWindows)
     {
         var folderWindowsMap = new Dictionary<string, List<OpenWindowInfo>>(StringComparer.Ordinal);
@@ -60,14 +82,12 @@ public sealed class SwitcherStateService
 
         var unmatchedWindows = new List<OpenWindowInfo>();
 
-        // Preserve Windows MRU order while matching open windows to their first matching folder rule
+        // Preserve Windows MRU order while matching open windows using per-HWND overrides first, then folder rules
         foreach (var win in openWindows)
         {
-            FolderConfig? matched = Config.Folders.FirstOrDefault(f =>
-                f.Rules.Any(r => string.Equals(r.AppKey, win.AppKey, StringComparison.OrdinalIgnoreCase)));
-
-            if (matched is not null)
-                folderWindowsMap[matched.Id].Add(win);
+            string? matchedFolderId = GetFolderIdForWindow(win);
+            if (matchedFolderId is not null && folderWindowsMap.TryGetValue(matchedFolderId, out var bucket))
+                bucket.Add(win);
             else
                 unmatchedWindows.Add(win);
         }
@@ -103,12 +123,20 @@ public sealed class SwitcherStateService
             }
         }
 
+        var standaloneCountByApp = unmatchedWindows
+            .GroupBy(w => w.AppKey, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
         foreach (var win in unmatchedWindows)
         {
+            string winKey = WindowOrderKey(win.Handle);
+            bool usePerWindowKey = standaloneCountByApp[win.AppKey] > 1
+                                   || Config.CustomOrder.Any(k => string.Equals(k, winKey, StringComparison.OrdinalIgnoreCase));
+
             mainCards.Add(new SwitcherCardItem
             {
                 Kind = SwitcherItemKind.Window,
-                OrderKey = AppOrderKey(win.AppKey),
+                OrderKey = usePerWindowKey ? winKey : AppOrderKey(win.AppKey),
                 Window = win,
                 Name = win.Title,
                 OpenWindows = [win]
@@ -121,10 +149,20 @@ public sealed class SwitcherStateService
         for (int i = 0; i < Config.CustomOrder.Count; i++)
             orderIndex.TryAdd(Config.CustomOrder[i], i);
 
+        int ResolveSortIndex(SwitcherCardItem card)
+        {
+            if (orderIndex.TryGetValue(card.OrderKey, out int idx))
+                return idx;
+            if (card.IsSingleWindow && card.Window is not null &&
+                orderIndex.TryGetValue(AppOrderKey(card.Window.AppKey), out int appIdx))
+                return appIdx;
+            return -1;
+        }
+
         var ordered = mainCards
-            .Select((card, originalIndex) => (card, originalIndex))
-            .OrderBy(x => orderIndex.TryGetValue(x.card.OrderKey, out int idx) ? 0 : 1)
-            .ThenBy(x => orderIndex.TryGetValue(x.card.OrderKey, out int idx) ? idx : x.originalIndex)
+            .Select((card, originalIndex) => (card, originalIndex, sortIdx: ResolveSortIndex(card)))
+            .OrderBy(x => x.sortIdx >= 0 ? 0 : 1)
+            .ThenBy(x => x.sortIdx >= 0 ? x.sortIdx : x.originalIndex)
             .ThenBy(x => x.originalIndex)
             .Select(x => x.card)
             .ToList();
@@ -154,9 +192,14 @@ public sealed class SwitcherStateService
     public FolderConfig MergeWindowsIntoNewFolder(
         OpenWindowInfo dragged,
         OpenWindowInfo target,
-        IReadOnlyList<string> currentVisibleOrderKeys)
+        IReadOnlyList<string> currentVisibleOrderKeys,
+        IReadOnlyList<OpenWindowInfo>? allOpenWindows = null)
     {
         SyncOrderWithVisible(currentVisibleOrderKeys);
+
+        // Lock sibling windows' current folder/standalone locations before mutating rules
+        SnapshotSiblingOverrides(target.AppKey, target.Handle, dragged.Handle, allOpenWindows);
+        SnapshotSiblingOverrides(dragged.AppKey, dragged.Handle, target.Handle, allOpenWindows);
 
         var folder = new FolderConfig
         {
@@ -171,43 +214,107 @@ public sealed class SwitcherStateService
 
         Config.Folders.Add(folder);
 
-        string targetKey = AppOrderKey(target.AppKey);
-        string draggedKey = AppOrderKey(dragged.AppKey);
+        _windowFolderOverrides[target.Handle] = folder.Id;
+        _windowFolderOverrides[dragged.Handle] = folder.Id;
+
+        string targetWinKey = WindowOrderKey(target.Handle);
+        string draggedWinKey = WindowOrderKey(dragged.Handle);
+        string targetAppKey = AppOrderKey(target.AppKey);
+        string draggedAppKey = AppOrderKey(dragged.AppKey);
         string newFolderKey = FolderOrderKey(folder.Id);
 
-        int targetIdx = Config.CustomOrder.FindIndex(k => string.Equals(k, targetKey, StringComparison.OrdinalIgnoreCase));
+        int targetIdx = Config.CustomOrder.FindIndex(k =>
+            string.Equals(k, targetWinKey, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(k, targetAppKey, StringComparison.OrdinalIgnoreCase));
         if (targetIdx >= 0)
             Config.CustomOrder[targetIdx] = newFolderKey;
         else
             Config.CustomOrder.Add(newFolderKey);
 
+        bool targetHasOtherStandalone = HasOtherStandaloneWindow(target.AppKey, target.Handle, dragged.Handle, allOpenWindows);
+        bool draggedHasOtherStandalone = HasOtherStandaloneWindow(dragged.AppKey, dragged.Handle, target.Handle, allOpenWindows);
+
         Config.CustomOrder.RemoveAll(k =>
-            string.Equals(k, draggedKey, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(k, targetKey, StringComparison.OrdinalIgnoreCase));
+            string.Equals(k, draggedWinKey, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(k, targetWinKey, StringComparison.OrdinalIgnoreCase) ||
+            (!draggedHasOtherStandalone && string.Equals(k, draggedAppKey, StringComparison.OrdinalIgnoreCase)) ||
+            (!targetHasOtherStandalone && string.Equals(k, targetAppKey, StringComparison.OrdinalIgnoreCase)));
 
         Persist();
         return folder;
     }
 
-    public void AddWindowToFolder(OpenWindowInfo window, string folderId)
+    public void AddWindowToFolder(
+        OpenWindowInfo window,
+        string folderId,
+        IReadOnlyList<OpenWindowInfo>? allOpenWindows = null)
     {
         var folder = Config.Folders.FirstOrDefault(f => f.Id == folderId);
         if (folder is null)
             return;
 
-        // Ensure an app belongs to at most one folder so rule matching is deterministic
-        foreach (var other in Config.Folders)
+        // Lock sibling windows' current locations before touching any folder rules
+        SnapshotSiblingOverrides(window.AppKey, window.Handle, IntPtr.Zero, allOpenWindows);
+
+        bool hasSiblingsElsewhere = allOpenWindows is not null &&
+            allOpenWindows.Any(w =>
+                w.Handle != window.Handle &&
+                string.Equals(w.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase) &&
+                GetFolderIdForWindow(w) != folderId);
+
+        // For single-window apps (no sibling windows), move the persistent rule cleanly
+        if (!hasSiblingsElsewhere)
         {
-            if (other.Id != folderId)
-                other.Rules.RemoveAll(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase));
+            foreach (var other in Config.Folders)
+            {
+                if (other.Id != folderId)
+                    other.Rules.RemoveAll(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase));
+            }
         }
 
         AddRuleIfMissing(folder, CreateRuleFromWindow(window));
+        _windowFolderOverrides[window.Handle] = folder.Id;
 
-        Config.CustomOrder.RemoveAll(k => string.Equals(k, AppOrderKey(window.AppKey), StringComparison.OrdinalIgnoreCase));
+        Config.CustomOrder.RemoveAll(k =>
+            string.Equals(k, WindowOrderKey(window.Handle), StringComparison.OrdinalIgnoreCase) ||
+            (!hasSiblingsElsewhere && string.Equals(k, AppOrderKey(window.AppKey), StringComparison.OrdinalIgnoreCase)));
+
         string fKey = FolderOrderKey(folder.Id);
         if (!Config.CustomOrder.Any(k => string.Equals(k, fKey, StringComparison.OrdinalIgnoreCase)))
             Config.CustomOrder.Add(fKey);
+
+        Persist();
+    }
+
+    public void EjectWindowFromFolder(
+        string folderId,
+        OpenWindowInfo window,
+        IReadOnlyList<OpenWindowInfo> allOpenWindows)
+    {
+        var folder = Config.Folders.FirstOrDefault(f => f.Id == folderId);
+        if (folder is null)
+            return;
+
+        // Snapshot all sibling windows of this app BEFORE mutating anything
+        SnapshotSiblingOverrides(window.AppKey, window.Handle, IntPtr.Zero, allOpenWindows);
+
+        bool hasOtherSameAppInFolder = allOpenWindows.Any(w =>
+            w.Handle != window.Handle &&
+            string.Equals(w.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase) &&
+            GetFolderIdForWindow(w) == folderId);
+
+        // Mark ONLY this specific window as standalone
+        _windowFolderOverrides[window.Handle] = null;
+
+        if (!hasOtherSameAppInFolder)
+        {
+            folder.Rules.RemoveAll(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase));
+            bool anotherFolderHasRule = Config.Folders.Any(f =>
+                f.Id != folderId &&
+                f.Rules.Any(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase)));
+            if (!anotherFolderHasRule)
+                _windowFolderOverrides.Remove(window.Handle);
+        }
 
         Persist();
     }
@@ -244,13 +351,30 @@ public sealed class SwitcherStateService
         Persist();
     }
 
-    public void RemoveRuleFromFolder(string folderId, string appKey)
+    public void RemoveRuleFromFolder(
+        string folderId,
+        string appKey,
+        IReadOnlyList<OpenWindowInfo>? allOpenWindows = null)
     {
         var folder = Config.Folders.FirstOrDefault(f => f.Id == folderId);
         if (folder is null)
             return;
 
         folder.Rules.RemoveAll(r => string.Equals(r.AppKey, appKey, StringComparison.OrdinalIgnoreCase));
+
+        if (allOpenWindows is not null)
+        {
+            foreach (var win in allOpenWindows)
+            {
+                if (string.Equals(win.AppKey, appKey, StringComparison.OrdinalIgnoreCase) &&
+                    _windowFolderOverrides.TryGetValue(win.Handle, out string? fid) &&
+                    fid == folderId)
+                {
+                    _windowFolderOverrides.Remove(win.Handle);
+                }
+            }
+        }
+
         Persist();
     }
 
@@ -280,6 +404,13 @@ public sealed class SwitcherStateService
 
     public void DeleteFolder(string folderId)
     {
+        var staleHandles = _windowFolderOverrides
+            .Where(kv => kv.Value == folderId)
+            .Select(kv => kv.Key)
+            .ToList();
+        foreach (var h in staleHandles)
+            _windowFolderOverrides.Remove(h);
+
         Config.Folders.RemoveAll(f => f.Id == folderId);
         Config.CustomOrder.RemoveAll(k => string.Equals(k, FolderOrderKey(folderId), StringComparison.OrdinalIgnoreCase));
         Persist();
@@ -348,16 +479,19 @@ public sealed class SwitcherStateService
 
         foreach (var rule in enabledRules)
         {
-            var matchingOpen = openWindows
-                .Where(w => string.Equals(w.AppKey, rule.AppKey, StringComparison.OrdinalIgnoreCase))
+            var matchingInThisFolder = openWindows
+                .Where(w =>
+                    string.Equals(w.AppKey, rule.AppKey, StringComparison.OrdinalIgnoreCase) &&
+                    GetFolderIdForWindow(w) == folderId)
                 .Select(w => w.Handle)
                 .ToList();
 
-            if (matchingOpen.Count > 0)
+            if (matchingInThisFolder.Count > 0)
             {
-                openMatches.AddRange(matchingOpen);
+                openMatches.AddRange(matchingInThisFolder);
             }
-            else if (!string.IsNullOrWhiteSpace(rule.ExecutablePath))
+            else if (!openWindows.Any(w => string.Equals(w.AppKey, rule.AppKey, StringComparison.OrdinalIgnoreCase)) &&
+                     !string.IsNullOrWhiteSpace(rule.ExecutablePath))
             {
                 appsToStart.Add(rule);
             }
@@ -411,12 +545,61 @@ public sealed class SwitcherStateService
         return Config.Appearance;
     }
 
-    public void Persist() => _storage.Save(Config);
+    public void Persist()
+    {
+        // Keep disk config clean: strip ephemeral session-only HWND keys ("win:...")
+        var toSave = new FoldTabConfig
+        {
+            Language = Config.Language,
+            HookEnabled = Config.HookEnabled,
+            LivePreviewsEnabled = Config.LivePreviewsEnabled,
+            Appearance = Config.Appearance,
+            Folders = Config.Folders,
+            CustomOrder = Config.CustomOrder
+                .Where(k => !k.StartsWith("win:", StringComparison.OrdinalIgnoreCase))
+                .ToList()
+        };
+        _storage.Save(toSave);
+    }
+
+    private void SnapshotSiblingOverrides(
+        string appKey,
+        IntPtr excludeHandle1,
+        IntPtr excludeHandle2,
+        IReadOnlyList<OpenWindowInfo>? allOpenWindows)
+    {
+        if (allOpenWindows is null)
+            return;
+
+        foreach (var w in allOpenWindows)
+        {
+            if (w.Handle == excludeHandle1 || w.Handle == excludeHandle2)
+                continue;
+            if (!string.Equals(w.AppKey, appKey, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!_windowFolderOverrides.ContainsKey(w.Handle))
+                _windowFolderOverrides[w.Handle] = GetFolderIdForWindow(w);
+        }
+    }
+
+    private bool HasOtherStandaloneWindow(
+        string appKey,
+        IntPtr excludeHandle1,
+        IntPtr excludeHandle2,
+        IReadOnlyList<OpenWindowInfo>? allOpenWindows)
+    {
+        if (allOpenWindows is null)
+            return false;
+
+        return allOpenWindows.Any(w =>
+            w.Handle != excludeHandle1 &&
+            w.Handle != excludeHandle2 &&
+            string.Equals(w.AppKey, appKey, StringComparison.OrdinalIgnoreCase) &&
+            GetFolderIdForWindow(w) is null);
+    }
 
     private void SyncOrderWithVisible(IReadOnlyList<string> currentVisibleOrderKeys)
     {
-        // Keep any existing sleeping folder keys intact while placing all currently visible
-        // cards in their exact current visual order (deduplicating app keys for multi-window apps).
         var visibleUnique = currentVisibleOrderKeys
             .Where(k => !string.IsNullOrWhiteSpace(k))
             .Distinct(StringComparer.OrdinalIgnoreCase)

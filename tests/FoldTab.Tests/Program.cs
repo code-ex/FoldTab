@@ -275,6 +275,94 @@ try
         Assert(reloadedEn.Config.Language == "en", "English language did not persist");
     });
 
+    RunTest("11. Ejecting and moving ONE Opera window leaves sibling Opera windows untouched", () =>
+    {
+        var path2 = Path.Combine(Path.GetTempPath(), $"foldtab-mw1-{Guid.NewGuid():N}.json");
+        try
+        {
+            var opera1 = new OpenWindowInfo { Handle = new IntPtr(201), Title = "Opera - Tab Group A", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var opera2 = new OpenWindowInfo { Handle = new IntPtr(202), Title = "Opera - Tab Group B", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var opera3 = new OpenWindowInfo { Handle = new IntPtr(203), Title = "Opera - Tab Group C", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var allOpen = new List<OpenWindowInfo> { opera1, opera2, opera3, codeWin };
+
+            var state = new SwitcherStateService(new StorageService(path2));
+            var classic = state.CreateEmptyFolder("Classic");
+            var work = state.CreateEmptyFolder("Work");
+
+            state.AddWindowToFolder(opera1, classic.Id, allOpen);
+            state.AddWindowToFolder(opera2, classic.Id, allOpen);
+            state.AddWindowToFolder(opera3, classic.Id, allOpen);
+            state.AddWindowToFolder(codeWin, work.Id, allOpen);
+
+            // Eject ONLY opera2 from Classic
+            state.EjectWindowFromFolder(classic.Id, opera2, allOpen);
+
+            var snapAfterEject = state.BuildSnapshot(allOpen);
+            var classicCard = snapAfterEject.MainCards.First(c => c.IsFolder && c.Folder?.Id == classic.Id);
+            Assert(classicCard.OpenWindows.Count == 2, $"Expected 2 Opera windows remaining in Classic, got {classicCard.OpenWindows.Count}");
+            Assert(classicCard.OpenWindows.Any(w => w.Handle == opera1.Handle) && classicCard.OpenWindows.Any(w => w.Handle == opera3.Handle),
+                "opera1 and opera3 must remain in Classic");
+            Assert(snapAfterEject.MainCards.Any(c => c.IsSingleWindow && c.Window?.Handle == opera2.Handle),
+                "ONLY opera2 should be ejected as standalone");
+
+            // Move ONLY opera2 into Work
+            state.AddWindowToFolder(opera2, work.Id, allOpen);
+            var snapAfterMove = state.BuildSnapshot(allOpen);
+            var classicCard2 = snapAfterMove.MainCards.First(c => c.IsFolder && c.Folder?.Id == classic.Id);
+            var workCard2 = snapAfterMove.MainCards.First(c => c.IsFolder && c.Folder?.Id == work.Id);
+
+            Assert(classicCard2.OpenWindows.Count == 2, "Classic must still contain opera1 & opera3");
+            Assert(workCard2.OpenWindows.Count == 2 && workCard2.OpenWindows.Any(w => w.Handle == opera2.Handle) && workCard2.OpenWindows.Any(w => w.Handle == codeWin.Handle),
+                "Work must contain codeWin & ONLY opera2");
+        }
+        finally
+        {
+            if (File.Exists(path2)) File.Delete(path2);
+        }
+    });
+
+    RunTest("12. Multiple standalone Opera windows have unique keys, reorder independently, and keep config.json clean", () =>
+    {
+        var path3 = Path.Combine(Path.GetTempPath(), $"foldtab-mw2-{Guid.NewGuid():N}.json");
+        try
+        {
+            var opera1 = new OpenWindowInfo { Handle = new IntPtr(301), Title = "Opera - Docs", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var opera2 = new OpenWindowInfo { Handle = new IntPtr(302), Title = "Opera - Music", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var allOpen = new List<OpenWindowInfo> { opera1, codeWin, opera2 };
+
+            var state = new SwitcherStateService(new StorageService(path3));
+            var snap0 = state.BuildSnapshot(allOpen);
+            Assert(snap0.MainCards.Count == 3, "Expected 3 standalone cards");
+            Assert(snap0.MainCards[0].OrderKey != snap0.MainCards[2].OrderKey, "Each standalone Opera window must have a unique OrderKey");
+            Assert(snap0.MainCards[0].OrderKey == SwitcherStateService.WindowOrderKey(opera1.Handle), "Expected win:301 key");
+            Assert(snap0.MainCards[2].OrderKey == SwitcherStateService.WindowOrderKey(opera2.Handle), "Expected win:302 key");
+
+            var visibleKeys = snap0.MainCards.Select(c => c.OrderKey).ToList();
+            state.ReorderMainCards(snap0.MainCards[2].OrderKey, snap0.MainCards[0].OrderKey, insertAfter: false, visibleKeys);
+
+            var snapReordered = state.BuildSnapshot(allOpen);
+            Assert(snapReordered.MainCards[0].Window?.Handle == opera2.Handle, "opera2 should now be first");
+            Assert(snapReordered.MainCards[1].Window?.Handle == opera1.Handle, "opera1 should now be second");
+
+            // Ephemeral win: keys must NOT be saved to disk config.json
+            string jsonOnDisk = File.ReadAllText(path3);
+            Assert(!jsonOnDisk.Contains("\"win:"), "Ephemeral win: keys must not pollute config.json");
+
+            // Merging ONLY opera2 with codeWin leaves opera1 standalone
+            state.MergeWindowsIntoNewFolder(opera2, codeWin, snapReordered.MainCards.Select(c => c.OrderKey).ToList(), allOpen);
+            var snapMerged = state.BuildSnapshot(allOpen);
+            Assert(snapMerged.MainCards.Any(c => c.IsSingleWindow && c.Window?.Handle == opera1.Handle),
+                "opera1 must stay standalone when opera2 is merged with codeWin");
+            var mergedFolder = snapMerged.MainCards.First(c => c.IsFolder);
+            Assert(mergedFolder.OpenWindows.Count == 2 && mergedFolder.OpenWindows.Any(w => w.Handle == opera2.Handle),
+                "Merged folder should contain only opera2 and codeWin");
+        }
+        finally
+        {
+            if (File.Exists(path3)) File.Delete(path3);
+        }
+    });
+
     Console.WriteLine($"ALL {passed} TESTS PASSED.");
 }
 finally
