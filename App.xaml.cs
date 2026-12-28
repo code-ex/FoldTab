@@ -62,6 +62,7 @@ public partial class App : System.Windows.Application
         _hook.AltTabPressed += reverse => _switcherWindow.ShowFromAltTab(reverse);
         _hook.AltReleased += () => _switcherWindow.HandleAltReleased();
         _hook.EscapePressed += () => _switcherWindow.HandleEscape();
+        _hook.AltNPressed += () => _switcherWindow.HandleAltN();
         _hook.NavigationKeyPressed += (vk, shift) => _switcherWindow.HandleNavigationKey(vk, shift);
 
         CreateTrayIcon();

@@ -35,9 +35,19 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["TopBar.DropToPinHint"] = "📌 Drop here to pin to rule bar",
         ["TopBar.EditModeBadge"] = "📌 Edit Mode",
         ["TopBar.EditModeTooltip"] = "Edit lock is active — releasing Alt won't close the switcher. Click to toggle.",
+        ["TopBar.EnterEditModeTooltip"] = "Enter Edit Mode (Alt+N opens Hidden view)",
+
+        // Hidden view
+        ["Hidden.BannerTitleFmt"] = "🔒 Hidden Windows ({0})",
+        ["Hidden.BackToNormalButton"] = "← Back (Alt+N)",
+        ["Hidden.DropToHideHint"] = "🔒 Drop here to move to Hidden",
+        ["Hidden.DropToUnhideHint"] = "🔓 Drop here to restore to normal Alt+Tab",
+        ["Hidden.UnhideTooltip"] = "Restore to normal Alt+Tab",
+        ["Hidden.EmptyTitle"] = "No hidden windows",
+        ["Hidden.EmptySubtitle"] = "Drag any window onto the Hide zone in normal Alt+Tab to move it here.",
 
         // Switcher hints & cards
-        ["Switcher.BottomHint"] = "Drag: Reorder   •   Drop on Card Center: Create Folder   •   Shift+Enter: Bring Folder to Front   •   Esc: Close",
+        ["Switcher.BottomHint"] = "Drag: Reorder   •   Center: Create Folder   •   Alt+N: Hidden   •   Shift+Enter: All   •   Esc: Close",
         ["Card.DoubleClickRenameTooltip"] = "Double-click to rename",
         ["Card.BringAllTooltip"] = "Bring all windows in folder to front (Shift+Enter)",
         ["Card.EditLaunchTooltip"] = "Edit / launch apps in folder",
@@ -52,6 +62,8 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["Drag.MoveRight"] = "Place right",
         ["Drag.MoveLeft"] = "Place left",
         ["Drag.CreateNewFolder"] = "+ Create new folder",
+        ["Drag.MoveToHidden"] = "🔒 Move to Hidden",
+        ["Drag.RestoreFromHidden"] = "🔓 Restore to normal Alt+Tab",
 
         // Chevron popup
         ["Chevron.AllButton"] = "All",
@@ -133,9 +145,19 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["TopBar.DropToPinHint"] = "📌 Kurallı kısma oturtmak için buraya bırak",
         ["TopBar.EditModeBadge"] = "📌 Düzenleme Modu",
         ["TopBar.EditModeTooltip"] = "Düzenleme kilidi açık — Alt tuşunu bıraksanız da kapanmaz. Kapatmak için tıklayın.",
+        ["TopBar.EnterEditModeTooltip"] = "Düzenleme Moduna geç (Alt+N ile Gizli alanı aç)",
+
+        // Hidden view
+        ["Hidden.BannerTitleFmt"] = "🔒 Gizli Pencereler ({0})",
+        ["Hidden.BackToNormalButton"] = "← Normal Görünüm (Alt+N)",
+        ["Hidden.DropToHideHint"] = "🔒 Gizliye taşımak için buraya bırak",
+        ["Hidden.DropToUnhideHint"] = "🔓 Normal Alt+Tab'a geri almak için buraya bırak",
+        ["Hidden.UnhideTooltip"] = "Normal Alt+Tab'a geri al",
+        ["Hidden.EmptyTitle"] = "Gizlenmiş pencere yok",
+        ["Hidden.EmptySubtitle"] = "Normal Alt+Tab ekranında bir pencereyi sürükleyip Gizle alanına bırakabilirsin.",
 
         // Switcher hints & cards
-        ["Switcher.BottomHint"] = "Sürükle: Sırala   •   Kartın Ortasına Bırak: Klasör Oluştur   •   Shift+Enter: Klasörü Toplu Öne Getir   •   Esc: Kapat",
+        ["Switcher.BottomHint"] = "Sürükle: Sırala   •   Orta: Klasör Oluştur   •   Alt+N: Gizli   •   Shift+Enter: Tümü   •   Esc: Kapat",
         ["Card.DoubleClickRenameTooltip"] = "Adı değiştirmek için çift tıklayın",
         ["Card.BringAllTooltip"] = "Klasördeki tüm pencereleri birlikte öne getir (Shift+Enter)",
         ["Card.EditLaunchTooltip"] = "Klasördeki uygulamaları düzenle / başlat",
@@ -150,6 +172,8 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["Drag.MoveRight"] = "Sağına sırala",
         ["Drag.MoveLeft"] = "Soluna sırala",
         ["Drag.CreateNewFolder"] = "+ Yeni klasör oluştur",
+        ["Drag.MoveToHidden"] = "🔒 Gizliye taşı",
+        ["Drag.RestoreFromHidden"] = "🔓 Normal Alt+Tab'a geri al",
 
         // Chevron popup
         ["Chevron.AllButton"] = "Tümü",

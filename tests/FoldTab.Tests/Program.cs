@@ -363,6 +363,69 @@ try
         }
     });
 
+    RunTest("13. Hiding a single-window app persists across reload and unhiding restores it", () =>
+    {
+        var path4 = Path.Combine(Path.GetTempPath(), $"foldtab-hide1-{Guid.NewGuid():N}.json");
+        try
+        {
+            var allOpen = new List<OpenWindowInfo> { browserWin, codeWin };
+            var state = new SwitcherStateService(new StorageService(path4));
+
+            state.HideWindow(browserWin, allOpen);
+
+            var reloaded = new SwitcherStateService(new StorageService(path4));
+            var normalSnap = reloaded.BuildSnapshot(allOpen);
+            Assert(normalSnap.MainCards.Count == 1 && normalSnap.MainCards[0].Window?.Handle == codeWin.Handle,
+                "Hidden app must disappear from normal Alt+Tab snapshot");
+
+            var hiddenSnap = reloaded.BuildHiddenSnapshot(allOpen);
+            Assert(hiddenSnap.Count == 1 && hiddenSnap[0].IsHiddenCard && hiddenSnap[0].Window?.Handle == browserWin.Handle,
+                "Hidden app must appear in Hidden snapshot");
+
+            reloaded.UnhideWindow(browserWin, allOpen);
+            var reloadedAfterUnhide = new SwitcherStateService(new StorageService(path4));
+            Assert(reloadedAfterUnhide.BuildSnapshot(allOpen).MainCards.Count == 2, "Unhidden app should return to normal snapshot");
+            Assert(reloadedAfterUnhide.BuildHiddenSnapshot(allOpen).Count == 0, "Hidden snapshot should be empty after unhide");
+        }
+        finally
+        {
+            if (File.Exists(path4)) File.Delete(path4);
+        }
+    });
+
+    RunTest("14. Hiding ONE of two Opera windows hides only that window and preserves its sibling", () =>
+    {
+        var path5 = Path.Combine(Path.GetTempPath(), $"foldtab-hide2-{Guid.NewGuid():N}.json");
+        try
+        {
+            var opera1 = new OpenWindowInfo { Handle = new IntPtr(401), Title = "Opera - Work", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var opera2 = new OpenWindowInfo { Handle = new IntPtr(402), Title = "Opera - Private", ProcessName = "opera", ExecutablePath = @"C:\Apps\opera.exe", AppKey = @"c:\apps\opera.exe" };
+            var allOpen = new List<OpenWindowInfo> { opera1, opera2 };
+
+            var state = new SwitcherStateService(new StorageService(path5));
+            state.HideWindow(opera2, allOpen);
+
+            var normalSnap = state.BuildSnapshot(allOpen);
+            Assert(normalSnap.MainCards.Count == 1 && normalSnap.MainCards[0].Window?.Handle == opera1.Handle,
+                "ONLY opera1 should stay visible in normal Alt+Tab");
+
+            var hiddenSnap = state.BuildHiddenSnapshot(allOpen);
+            Assert(hiddenSnap.Count == 1 && hiddenSnap[0].Window?.Handle == opera2.Handle,
+                "ONLY opera2 should appear in Hidden view");
+
+            Assert(!state.Config.HiddenAppKeys.Contains(opera1.AppKey),
+                "AppKey must NOT be globally hidden when a sibling window remains visible");
+
+            state.UnhideWindow(opera2, allOpen);
+            Assert(state.BuildSnapshot(allOpen).MainCards.Count == 2, "Both Opera windows should be visible again");
+            Assert(state.BuildHiddenSnapshot(allOpen).Count == 0, "Hidden view should be empty");
+        }
+        finally
+        {
+            if (File.Exists(path5)) File.Delete(path5);
+        }
+    });
+
     Console.WriteLine($"ALL {passed} TESTS PASSED.");
 }
 finally

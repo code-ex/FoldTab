@@ -48,6 +48,7 @@ public sealed class FoldTabConfig
     public AppearanceSettings Appearance { get; set; } = new();
     public List<FolderConfig> Folders { get; set; } = [];
     public List<string> CustomOrder { get; set; } = [];
+    public List<string> HiddenAppKeys { get; set; } = [];
 }
 
 public sealed class OpenWindowInfo
@@ -111,6 +112,7 @@ public sealed class SwitcherCardItem : NotifyObject
 
     public bool IsFolder => Kind == SwitcherItemKind.Folder;
     public bool IsSingleWindow => Kind == SwitcherItemKind.Window;
+    public bool IsHiddenCard { get; init; }
 
     public string Name
     {

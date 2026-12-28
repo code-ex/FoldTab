@@ -19,6 +19,7 @@ public sealed class AltTabHookService : IDisposable
     public event Action<bool>? AltTabPressed;
     public event Action? AltReleased;
     public event Action? EscapePressed;
+    public event Action? AltNPressed;
     public event Action<uint, bool>? NavigationKeyPressed;
 
     public AltTabHookService(Dispatcher dispatcher)
@@ -61,6 +62,19 @@ public sealed class AltTabHookService : IDisposable
                                    || (Win32Interop.GetAsyncKeyState(Win32Interop.VK_RSHIFT) & 0x8000) != 0;
 
                     _dispatcher.BeginInvoke(() => AltTabPressed?.Invoke(reverse), DispatcherPriority.Send);
+                    return new IntPtr(1);
+                }
+            }
+            else if (isKeyDown && kb.vkCode == Win32Interop.VK_N && IsSwitcherVisible && !IsTextInputActive)
+            {
+                bool altDown = (kb.flags & Win32Interop.LLKHF_ALTDOWN) != 0
+                               || (Win32Interop.GetAsyncKeyState(Win32Interop.VK_MENU) & 0x8000) != 0;
+                bool ctrlDown = (Win32Interop.GetAsyncKeyState(Win32Interop.VK_LCONTROL) & 0x8000) != 0
+                                || (Win32Interop.GetAsyncKeyState(Win32Interop.VK_RCONTROL) & 0x8000) != 0;
+
+                if (altDown && !ctrlDown)
+                {
+                    _dispatcher.BeginInvoke(() => AltNPressed?.Invoke(), DispatcherPriority.Send);
                     return new IntPtr(1);
                 }
             }

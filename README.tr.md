@@ -35,6 +35,9 @@
 - **6'lı Satır Düzeni & Modern İnce Overlay Scrollbar:**
   - `UniformGrid` ile 1–6 kart tek satırda, her 6 kartta bir yeni satırda düzenli sıralanır.
   - Satırlar ekrana sığdığı sürece scrollbar hiç çıkmaz; çok fazla uygulama olduğunda oksuz, şeffaf izli, kart genişliğinden yer çalmayan ince yuvarlatılmış kapsül scrollbar görünür.
+- **Gizli Alt+Tab Görünümü (`Düzenleme Modu` → `Alt+N`):**
+  - Normal `Alt+Tab`'da bir pencereyi tutup alttaki **`🔒 Gizliye taşımak için buraya bırak`** alanına bırakarak gizleyebilirsin (Opera gibi çok pencereli uygulamalarda yalnızca seçili pencere gizlenir).
+  - **Düzenleme Modunda** (`📌` tuşu veya tepsi menüsü) **`Alt+N`** ile ikinci **Gizli Pencereler** ekranına geçebilir, ok tuşlarıyla gezebilir veya `🔓` / sürükle-bırak ile normal `Alt+Tab`'a geri alabilirsin.
 - **Sistem Tepsisi → `Görünüş ve Ayarlar...`:**
   - **Dil (`English` / `Türkçe`)** yeniden başlatma olmadan canlı değiştirilebilir.
   - Arka plan stili (`Acrylic`, `Mica`, `Tabbed Mica`, `Düz Koyu`), şeffaflık/koyuluk, arka plan tonu, seçim/vurgu rengi (hazır palet + özel HEX), kart boyutu, köşe yuvarlaklığı ve DWM canlı önizleme ayarı anlık uygulanıp `config.json`'a kaydedilir.
@@ -48,6 +51,7 @@
 | `↑ / ↓ / ← / →` / `Tab` | Ana kartlar veya açık klasör içi pencereler arasında gez |
 | `Enter` | Seçili pencereye geç (klasörse içini aç) |
 | `Shift+Enter` | Seçili klasördeki tüm açık pencereleri topluca öne getir |
+| `Alt+N` *(Düzenleme Modunda)* | Gizli Pencereler (ikinci Alt+Tab) görünümünü aç/kapat |
 | `Esc` | Açık klasörden bir sağdaki karta atla; ikinci `Esc` ile kapat |
 
 ## Ayarlar ve Kalıcılık

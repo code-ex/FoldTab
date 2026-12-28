@@ -48,6 +48,7 @@ public sealed class StorageService
                 cfg.Appearance ??= new AppearanceSettings();
                 cfg.Folders ??= [];
                 cfg.CustomOrder ??= [];
+                cfg.HiddenAppKeys ??= [];
                 foreach (var folder in cfg.Folders)
                     folder.Rules ??= [];
 
@@ -81,6 +82,7 @@ public sealed class StorageService
         HookEnabled = true,
         LivePreviewsEnabled = true,
         Folders = [],
-        CustomOrder = []
+        CustomOrder = [],
+        HiddenAppKeys = []
     };
 }

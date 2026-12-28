@@ -10,6 +10,8 @@ public sealed class SwitcherStateService
     // can be moved, ejected, or grouped independently without affecting sibling windows.
     // Non-null value = assigned folderId; null value = explicitly standalone.
     private readonly Dictionary<IntPtr, string?> _windowFolderOverrides = [];
+    private readonly HashSet<IntPtr> _hiddenWindowHandles = [];
+    private readonly HashSet<IntPtr> _unhiddenWindowHandles = [];
 
     public FoldTabConfig Config { get; }
 
@@ -74,8 +76,79 @@ public sealed class SwitcherStateService
             f.Rules.Any(r => string.Equals(r.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase)))?.Id;
     }
 
+    public bool IsWindowHidden(OpenWindowInfo window)
+    {
+        if (_unhiddenWindowHandles.Contains(window.Handle))
+            return false;
+        if (_hiddenWindowHandles.Contains(window.Handle))
+            return true;
+        return Config.HiddenAppKeys.Any(k => string.Equals(k, window.AppKey, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void HideWindow(OpenWindowInfo window, IReadOnlyList<OpenWindowInfo>? allOpenWindows = null)
+    {
+        _unhiddenWindowHandles.Remove(window.Handle);
+
+        bool hasVisibleSiblings = allOpenWindows is not null &&
+            allOpenWindows.Any(w =>
+                w.Handle != window.Handle &&
+                string.Equals(w.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase) &&
+                !IsWindowHidden(w));
+
+        _hiddenWindowHandles.Add(window.Handle);
+
+        if (!hasVisibleSiblings &&
+            !Config.HiddenAppKeys.Any(k => string.Equals(k, window.AppKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            Config.HiddenAppKeys.Add(window.AppKey);
+        }
+
+        Persist();
+    }
+
+    public void UnhideWindow(OpenWindowInfo window, IReadOnlyList<OpenWindowInfo>? allOpenWindows = null)
+    {
+        _hiddenWindowHandles.Remove(window.Handle);
+
+        bool hasOtherHiddenSiblings = allOpenWindows is not null &&
+            allOpenWindows.Any(w =>
+                w.Handle != window.Handle &&
+                string.Equals(w.AppKey, window.AppKey, StringComparison.OrdinalIgnoreCase) &&
+                IsWindowHidden(w));
+
+        if (!hasOtherHiddenSiblings)
+        {
+            Config.HiddenAppKeys.RemoveAll(k => string.Equals(k, window.AppKey, StringComparison.OrdinalIgnoreCase));
+            _unhiddenWindowHandles.Remove(window.Handle);
+        }
+        else
+        {
+            _unhiddenWindowHandles.Add(window.Handle);
+        }
+
+        Persist();
+    }
+
+    public List<SwitcherCardItem> BuildHiddenSnapshot(IReadOnlyList<OpenWindowInfo> openWindows)
+    {
+        return openWindows
+            .Where(IsWindowHidden)
+            .Select(win => new SwitcherCardItem
+            {
+                Kind = SwitcherItemKind.Window,
+                IsHiddenCard = true,
+                OrderKey = WindowOrderKey(win.Handle),
+                Window = win,
+                Name = win.Title,
+                OpenWindows = [win]
+            })
+            .ToList();
+    }
+
     public SwitcherSnapshot BuildSnapshot(IReadOnlyList<OpenWindowInfo> openWindows)
     {
+        var visibleWindows = openWindows.Where(w => !IsWindowHidden(w)).ToList();
+
         var folderWindowsMap = new Dictionary<string, List<OpenWindowInfo>>(StringComparer.Ordinal);
         foreach (var folder in Config.Folders)
             folderWindowsMap[folder.Id] = [];
@@ -83,7 +156,7 @@ public sealed class SwitcherStateService
         var unmatchedWindows = new List<OpenWindowInfo>();
 
         // Preserve Windows MRU order while matching open windows using per-HWND overrides first, then folder rules
-        foreach (var win in openWindows)
+        foreach (var win in visibleWindows)
         {
             string? matchedFolderId = GetFolderIdForWindow(win);
             if (matchedFolderId is not null && folderWindowsMap.TryGetValue(matchedFolderId, out var bucket))
@@ -557,6 +630,10 @@ public sealed class SwitcherStateService
             Folders = Config.Folders,
             CustomOrder = Config.CustomOrder
                 .Where(k => !k.StartsWith("win:", StringComparison.OrdinalIgnoreCase))
+                .ToList(),
+            HiddenAppKeys = Config.HiddenAppKeys
+                .Where(k => !string.IsNullOrWhiteSpace(k))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList()
         };
         _storage.Save(toSave);

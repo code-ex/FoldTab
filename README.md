@@ -35,6 +35,9 @@
 - **6-Per-Row Grid & Modern Overlay Pill Scrollbar:**
   - `UniformGrid` keeps 1–6 cards on a single clean row and starts a new row every 6 cards.
   - No scrollbar appears while rows fit on screen; when many apps overflow, a slim, arrowless, transparent-track overlay capsule scrollbar floats over content without stealing card width.
+- **Hidden Alt+Tab View (`Edit Mode` → `Alt+N`):**
+  - Drag any window card onto the bottom **`🔒 Drop here to move to Hidden`** zone to hide it from normal `Alt+Tab` (supports hiding individual windows of multi-window apps like Opera without hiding sibling windows).
+  - Enter **Edit Mode** (click the `📌` button or tray menu) and press **`Alt+N`** to open the secondary Hidden Windows view, browse with arrow keys, or restore windows back via `🔓` or drag-and-drop.
 - **System Tray → `Appearance & Settings...` (Live Personalization):**
   - Switch **Language (`English` / `Türkçe`)** live without restarting.
   - Customize Backdrop Style (`Acrylic`, `Mica`, `Tabbed Mica`, `Solid Dark`), Tint Opacity, Tint Color, Selection/Accent Color (presets + custom HEX), Card Size, Corner Radius, and DWM Live Previews — all applied instantly and persisted to disk.
@@ -48,6 +51,7 @@
 | `↑ / ↓ / ← / →` / `Tab` | Navigate main cards or items inside an expanded folder |
 | `Enter` | Switch to selected window (or expand selected folder) |
 | `Shift+Enter` | Bring all open windows in the selected folder to the front together |
+| `Alt+N` *(in Edit Mode)* | Toggle the Hidden Windows secondary Alt+Tab view |
 | `Esc` | Jump right out of an expanded folder; second `Esc` closes FoldTab |
 
 ## Configuration & Persistence

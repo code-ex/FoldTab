@@ -37,7 +37,10 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
     private bool _livePreviewsEnabled;
     private bool _isClosingToHide;
     private bool _isDraggingFolder;
+    private bool _isDraggingSingleWindow;
     private bool _isTopRuleBarDropHovered;
+    private bool _isHideDropZoneHovered;
+    private bool _isHiddenView;
     private bool _isAutoExpandedFromAltTab;
     private double _cardWidth = 332;
     private double _cardHeight = 222;
@@ -178,6 +181,8 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             _isEditLocked = value;
             EditLockBadge.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ShowEnterEditButton));
+            OnPropertyChanged(nameof(ShowEditModeHint));
             if (IsVisible)
                 ApplyExactWindowBounds();
         }
@@ -194,6 +199,18 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         }
     }
 
+    public bool IsDraggingSingleWindow
+    {
+        get => _isDraggingSingleWindow;
+        set
+        {
+            if (_isDraggingSingleWindow == value) return;
+            _isDraggingSingleWindow = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ShowEditModeHint));
+        }
+    }
+
     public bool IsTopRuleBarDropHovered
     {
         get => _isTopRuleBarDropHovered;
@@ -204,6 +221,35 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
+
+    public bool IsHideDropZoneHovered
+    {
+        get => _isHideDropZoneHovered;
+        set
+        {
+            if (_isHideDropZoneHovered == value) return;
+            _isHideDropZoneHovered = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsHiddenView
+    {
+        get => _isHiddenView;
+        set
+        {
+            if (_isHiddenView == value) return;
+            _isHiddenView = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ShowNormalTopBar));
+            OnPropertyChanged(nameof(ShowHiddenEmptyState));
+        }
+    }
+
+    public bool ShowNormalTopBar => !_isHiddenView;
+    public bool ShowHiddenEmptyState => _isHiddenView && _mainCards.Count == 0;
+    public bool ShowEnterEditButton => !_isEditLocked;
+    public bool ShowEditModeHint => _isEditLocked && !_isDraggingSingleWindow;
 
     public SwitcherWindow(
         SwitcherStateService state,
@@ -233,8 +279,28 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         ClosePopups();
         BuildPopups();
         ApplyAppearance(_appearance);
+        UpdateHiddenTexts();
         if (IsVisible)
             RefreshData(resetSelection: false, reverseInitial: false);
+    }
+
+    private void UpdateHiddenTexts()
+    {
+        if (HiddenHeaderTitle is not null)
+            HiddenHeaderTitle.Text = LocalizationService.Instance.Format("Hidden.BannerTitleFmt", _mainCards.Count);
+        if (HideDropZoneText is not null)
+            HideDropZoneText.Text = LocalizationService.Instance.Get(_isHiddenView ? "Hidden.DropToUnhideHint" : "Hidden.DropToHideHint");
+    }
+
+    public void HandleAltN()
+    {
+        if (!IsVisible || !IsEditLocked || _hook.IsTextInputActive)
+            return;
+
+        ClosePopups();
+        EndDragVisuals();
+        IsHiddenView = !IsHiddenView;
+        RefreshData(resetSelection: true, reverseInitial: false);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -571,11 +637,21 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         GridMaxWidth = cardsW + 4;
 
         double topBarAvailW = Math.Max(360, maxPanelW - shellPadX);
-        TopRuleBarZone.Measure(new Size(topBarAvailW, 140));
-        double topBarW = Math.Min(TopRuleBarZone.DesiredSize.Width + 20, topBarAvailW);
-        double topBarH = Math.Max(46, Math.Max(TopRuleBarZone.ActualHeight, TopRuleBarZone.DesiredSize.Height));
+        double topBarW;
+        double topBarH;
+        if (IsHiddenView)
+        {
+            topBarW = Math.Max(380, cardsW);
+            topBarH = 44;
+        }
+        else
+        {
+            TopRuleBarZone.Measure(new Size(topBarAvailW, 140));
+            topBarW = Math.Min(TopRuleBarZone.DesiredSize.Width + 20, topBarAvailW);
+            topBarH = Math.Max(46, Math.Max(TopRuleBarZone.ActualHeight, TopRuleBarZone.DesiredSize.Height));
+        }
 
-        double hintH = IsEditLocked ? 30 : 0;
+        double hintH = (IsEditLocked || IsDraggingSingleWindow) ? 46 : 0;
         const double shellPadY = 44; // 16 top + 18 bottom + 10 safety margin so fitting rows never trigger scroll
         const double rowGap = 12;
 
@@ -587,8 +663,12 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             ? ScrollBarVisibility.Auto
             : ScrollBarVisibility.Disabled;
 
-        double targetW = Math.Round(Math.Clamp(Math.Max(cardsW, topBarW) + shellPadX + 8, 420, maxPanelW));
-        double targetH = Math.Round(Math.Clamp(desiredTotalH, 240, maxPanelH));
+        double targetW = IsHiddenView && count == 0
+            ? 480
+            : Math.Round(Math.Clamp(Math.Max(cardsW, topBarW) + shellPadX + 8, 420, maxPanelW));
+        double targetH = IsHiddenView && count == 0
+            ? 250
+            : Math.Round(Math.Clamp(desiredTotalH, 240, maxPanelH));
 
         MaxWidth = waW * 0.94;
         MaxHeight = waH * 0.88;
@@ -637,6 +717,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         _hook.IsSwitcherVisible = false;
         _hook.IsTextInputActive = false;
         _isAutoExpandedFromAltTab = false;
+        IsHiddenView = false;
         IsEditLocked = false;
         Hide();
         _isClosingToHide = false;
@@ -647,32 +728,48 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         uint selfPid = (uint)Environment.ProcessId;
         _currentOpenWindows = _enumerator.GetOpenWindows(selfPid);
 
-        var snapshot = _state.BuildSnapshot(_currentOpenWindows);
-        _topPills = snapshot.TopFolderPills;
-        _mainCards = snapshot.MainCards;
-
-        SleepingPillsControl.ItemsSource = null;
-        SleepingPillsControl.ItemsSource = _topPills;
-
-        MainCardsControl.ItemsSource = null;
-        MainCardsControl.ItemsSource = _mainCards;
-
-        if (_mainCards.Count == 0)
+        if (IsHiddenView)
         {
-            _selectedIndex = -1;
-        }
-        else if (resetSelection)
-        {
-            if (_mainCards.Count == 1)
-                _selectedIndex = 0;
-            else
-                _selectedIndex = reverseInitial ? _mainCards.Count - 1 : 1;
+            _topPills = [];
+            _mainCards = _state.BuildHiddenSnapshot(_currentOpenWindows);
+            SleepingPillsControl.ItemsSource = null;
+            MainCardsControl.ItemsSource = null;
+            MainCardsControl.ItemsSource = _mainCards;
+            _selectedIndex = _mainCards.Count == 0
+                ? -1
+                : (resetSelection ? 0 : Math.Clamp(_selectedIndex, 0, _mainCards.Count - 1));
         }
         else
         {
-            _selectedIndex = Math.Clamp(_selectedIndex, 0, _mainCards.Count - 1);
+            var snapshot = _state.BuildSnapshot(_currentOpenWindows);
+            _topPills = snapshot.TopFolderPills;
+            _mainCards = snapshot.MainCards;
+
+            SleepingPillsControl.ItemsSource = null;
+            SleepingPillsControl.ItemsSource = _topPills;
+
+            MainCardsControl.ItemsSource = null;
+            MainCardsControl.ItemsSource = _mainCards;
+
+            if (_mainCards.Count == 0)
+            {
+                _selectedIndex = -1;
+            }
+            else if (resetSelection)
+            {
+                if (_mainCards.Count == 1)
+                    _selectedIndex = 0;
+                else
+                    _selectedIndex = reverseInitial ? _mainCards.Count - 1 : 1;
+            }
+            else
+            {
+                _selectedIndex = Math.Clamp(_selectedIndex, 0, _mainCards.Count - 1);
+            }
         }
 
+        UpdateHiddenTexts();
+        OnPropertyChanged(nameof(ShowHiddenEmptyState));
         ApplySelectionHighlight();
 
         if (IsVisible)
@@ -905,6 +1002,11 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
                 e.Handled = true;
                 break;
 
+            case Key.N when (Keyboard.Modifiers & ModifierKeys.Alt) != 0:
+                HandleAltN();
+                e.Handled = true;
+                break;
+
             case Key.Enter:
                 HandleNavigationKey(Win32Interop.VK_RETURN, shift);
                 e.Handled = true;
@@ -969,6 +1071,27 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
     private void EditLockBadge_Click(object sender, MouseButtonEventArgs e)
     {
         IsEditLocked = !IsEditLocked;
+    }
+
+    private void EnterEditModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        IsEditLocked = true;
+    }
+
+    private void ExitHiddenViewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsHiddenView)
+            HandleAltN();
+    }
+
+    private void UnhideWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is SwitcherCardItem card && card.Window is not null)
+        {
+            _state.UnhideWindow(card.Window, _currentOpenWindows);
+            RefreshData(resetSelection: false, reverseInitial: false);
+            e.Handled = true;
+        }
     }
 
     private void ExecuteWorkspaceLaunch(string folderId)
@@ -1136,10 +1259,12 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
             _isDragging = true;
             IsEditLocked = true;
             IsDraggingFolder = _draggedCard.IsFolder;
+            IsDraggingSingleWindow = _draggedCard.IsSingleWindow;
             ClosePopups();
             IsDwmPaused = true;
             Mouse.Capture(this);
             ShowDragGhost(_draggedCard);
+            ApplyExactWindowBounds();
         }
 
         UpdateDragGhostPosition();
@@ -1154,6 +1279,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         var dragged = _draggedCard;
         bool wasDragging = _isDragging;
         bool dropOnTopRuleBar = IsTopRuleBarDropHovered;
+        bool dropOnHideZone = IsHideDropZoneHovered;
         var dropPill = _hoveredDropPill;
         var dropCard = _hoveredDropCard;
         bool dropInsertBefore = dropCard?.InsertBeforeIndicator == true;
@@ -1184,6 +1310,19 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
 
         // Execute drop action
         var currentOrderKeys = _mainCards.Select(c => c.OrderKey).ToList();
+
+        if (dropOnHideZone && dragged.IsSingleWindow && dragged.Window is not null)
+        {
+            if (IsHiddenView)
+                _state.UnhideWindow(dragged.Window, _currentOpenWindows);
+            else
+                _state.HideWindow(dragged.Window, _currentOpenWindows);
+            RefreshData(resetSelection: false, reverseInitial: false);
+            return;
+        }
+
+        if (IsHiddenView)
+            return;
 
         if (dropOnTopRuleBar && dragged.IsFolder && dragged.Folder is not null)
         {
@@ -1227,6 +1366,20 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
     {
         ClearDropHighlights();
         if (_draggedCard is null)
+            return;
+
+        // -1. Dragging a single window onto the bottom Hide / Restore drop zone
+        if (_draggedCard.IsSingleWindow &&
+            (IsPointInsideElement(windowPoint, HideDropZone) ||
+             windowPoint.Y >= Math.Max(0, ActualHeight - 66)))
+        {
+            IsHideDropZoneHovered = true;
+            if (_dragGhostActionText is not null)
+                _dragGhostActionText.Text = LocalizationService.Instance.Get(IsHiddenView ? "Drag.RestoreFromHidden" : "Drag.MoveToHidden");
+            return;
+        }
+
+        if (IsHiddenView)
             return;
 
         // 0. Dragging a folder card up onto the Top Rule Bar pins it permanently to the rule bar
@@ -1303,6 +1456,7 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
     private void ClearDropHighlights()
     {
         IsTopRuleBarDropHovered = false;
+        IsHideDropZoneHovered = false;
         if (_hoveredDropPill is not null)
         {
             _hoveredDropPill.IsDropTarget = false;
@@ -1398,7 +1552,9 @@ public partial class SwitcherWindow : Window, INotifyPropertyChanged
         _isPointerDownOnCard = false;
         _isDragging = false;
         IsDraggingFolder = false;
+        IsDraggingSingleWindow = false;
         IsTopRuleBarDropHovered = false;
+        IsHideDropZoneHovered = false;
         _draggedCard = null;
         IsDwmPaused = false;
     }
